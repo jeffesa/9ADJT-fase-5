@@ -4,7 +4,7 @@
 >
 > O produto mantém o nome oficial **Vaga Certa SUS**. Este backlog define um recorte próprio para recuperar vagas de atendimento já liberadas, sem criar um sistema geral de agendamento, regulação clínica ou prontuário.
 >
-> **Escopo desta etapa:** planejamento. Este arquivo não cria código, `pom.xml`, infraestrutura, template SAM/CloudFormation, workflow ou configuração AWS. O repositório Git e o GitHub Project `9ADJT-fase-5` foram criados depois da aprovação deste backlog. Os contratos, nomes de campos e chaves descritos aqui são especificações para implementação futura.
+> **Escopo desta etapa:** planejamento. Este arquivo não cria código, `pom.xml`, infraestrutura, template SAM/CloudFormation, workflow ou configuração AWS. O caminho de entrega previsto inclui um único serviço `vaga-service`, adapters locais antes da integração AWS, deploy obrigatório em ambiente de demonstração e um ciclo de CI, Sonar e Quality Gate. SNS e SES permanecem condicionais. O repositório Git existente é `jeffesa/9ADJT-fase-5`, e o GitHub Project existente é `9ADJT-fase-5`. Os contratos, nomes de campos e chaves descritos aqui são especificações para implementação futura.
 
 ---
 
@@ -14,7 +14,7 @@ O **Vaga Certa SUS** ajuda uma unidade a recuperar um horário de atendimento qu
 
 A solução compara somente unidade, serviço e horário. Entre os pacientes compatíveis, a seleção segue a ordem de espera definida pelo momento de entrada da disponibilidade. O sistema cria uma oferta individual com prazo, registra o resultado e permite uma nova tentativa controlada quando a tentativa atual termina sem aceite. A métrica principal é a quantidade de vagas liberadas que terminaram em aceite válido.
 
-O MVP é backend-first e demonstrável por curl, Postman ou Swagger. A primeira prova usa domínio, casos de uso e adapters locais (em memória) antes de depender de AWS real; a API demonstrável também roda sobre esses adapters. DynamoDB e a implantação AWS são etapas condicionais, posteriores à demonstração local. O sistema não decide prioridade médica e não substitui a agenda oficial da unidade.
+O MVP é backend-first e demonstrável por curl, Postman ou Swagger. A primeira prova usa domínio, casos de uso e adapters locais (em memória) antes da integração AWS; a API demonstrável também roda sobre esses adapters. Depois da demonstração local, a fase inclui a persistência DynamoDB e o deploy AWS obrigatório em ambiente de demonstração. O sistema não decide prioridade médica e não substitui a agenda oficial da unidade.
 
 ### Hipótese de impacto
 
@@ -137,10 +137,10 @@ As listas abaixo separam o que orienta o backlog do que ainda precisa de confirm
 - **Arquitetura:** Clean Architecture com dependência `infra → application → domain`; domínio sem anotações de framework; casos de uso dependentes de portas; adapters em `infra`; handlers limitados a entrada, autenticação, conversão e resposta.
 - **Primeira entrega:** domínio e casos de uso com repositórios em memória (fake/local), antes de persistência ou AWS real.
 - **API demonstrável sobre adapters locais:** a API HTTP (TASK-008) compõe o domínio com os repositórios em memória e executa o fluxo completo sem DynamoDB e sem AWS. A demonstração oficial, os dois vídeos e o relatório não dependem do DynamoDB.
-- **Persistência física condicional:** DynamoDB (TASK-007) só começa depois da demonstração local (TASK-014). A modelagem física está registrada na seção 7.5 como direção, sem prometer implementação.
-- **AWS mínimo posterior e condicional:** API Gateway, Lambda e DynamoDB para o caminho principal, com CloudWatch e IAM de menor privilégio. SNS e SES ficam como adapters de evolução, caso o canal real seja aprovado; não são dependências da primeira demonstração.
+- **Persistência física posterior:** DynamoDB (TASK-007) começa depois da demonstração local (TASK-014) e é dependência do deploy AWS obrigatório. A modelagem física está registrada na seção 7.5.
+- **AWS mínimo obrigatório:** API Gateway, Lambda, DynamoDB, CloudWatch e IAM de menor privilégio formam o caminho principal de deploy da fase. SNS e SES ficam como adapters de evolução e podem permanecer condicionais; não bloqueiam o deploy principal.
 - **Evento:** `OFFER_CREATED`, emitido depois que a oferta for persistida. No MVP o publisher é um adapter local; publicação em SNS é evolução.
-- **Fronteira de idempotência:** a unidade de idempotência é o `eventId`, gerado uma vez e gravado na própria `SlotOffer`. Não há tabela ou fila separada de eventos processados. Cada estágio é protegido por atualização condicional sobre o status da oferta (seção 7.3). A durabilidade é a da persistência da oferta: memória no adapter local e DynamoDB na etapa condicional.
+- **Fronteira de idempotência:** a unidade de idempotência é o `eventId`, gerado uma vez e gravado na própria `SlotOffer`. Não há tabela ou fila separada de eventos processados. Cada estágio é protegido por atualização condicional sobre o status da oferta (seção 7.3). A durabilidade é a da persistência da oferta: memória no adapter local e DynamoDB no ambiente AWS.
 - **Estados separados:** `eventStatus` descreve somente a publicação de `OFFER_CREATED`; `notificationStatus` descreve somente o envio da mensagem. Os dois nunca são sobrescritos um pelo outro.
 - **Expiração:** todos os timestamps são `Instant` em UTC e o caso de uso recebe um `Clock` injetável. O aceite só é válido quando `now.isBefore(expiresAt)`; em `now == expiresAt` a oferta é tratada como expirada. Toda operação que carrega uma oferta `PENDING` vencida a materializa como `EXPIRED` antes de decidir (seção 7.2).
 - **Retirada durante oferta:** `DELETE` de um interesse em `OFFERED` retorna `409 INTEREST_IN_OFFER`; o caminho de saída é recusar a oferta.
@@ -152,12 +152,13 @@ As listas abaixo separam o que orienta o backlog do que ainda precisa de confirm
 
 ### 6.2 Decisões pendentes
 
-- **Ambiente da demonstração:** confirmar se a execução final usará somente adapters locais ou também uma implantação AWS depois da prova com fakes. Proposta: local; AWS só se sobrar tempo e houver aprovação.
-- **Canal real:** confirmar se o SES será habilitado ou se o adapter demonstrativo será suficiente para a entrega. Proposta: adapter demonstrativo.
+- **Canal real:** confirmar se o SES será habilitado ou se o adapter demonstrativo será suficiente para a entrega. Proposta: adapter demonstrativo; essa decisão não bloqueia o deploy principal.
+- **Política de operação AWS:** confirmar a região e os nomes finais do ambiente de demonstração, mantendo o deploy principal obrigatório e reproduzível por configuração externa.
+- **Sonar:** confirmar o uso de SonarCloud ou de uma instância SonarQube, mantendo o Quality Gate obrigatório no CI.
 - **Política de retenção:** confirmar por quanto tempo registros operacionais e eventos serão mantidos fora do ambiente de demonstração.
 - **Limite de referências lidas por tentativa:** confirmar se 100 atende ao cenário fictício; ampliar é evolução, não mudança da regra de compatibilidade.
 - **Prazo padrão da oferta:** confirmar o valor configurável (`expiresAt = createdAt + prazo`) usado fora da demonstração. Proposta: 30 minutos; o perfil de demonstração usa um valor curto configurável para mostrar a expiração sem edição de código.
-- **Repositório de código:** definir onde o código será publicado (o PDF pede o link nos "Links úteis" do relatório) e se ele será público para a avaliação. O repositório `jeffesa/9ADJT-fase-5` e o GitHub Project `9ADJT-fase-5` já foram criados; a visibilidade pública do repositório está para validação.
+- **Repositório de código:** o código será publicado no repositório existente `jeffesa/9ADJT-fase-5`, público para a avaliação, com trabalho e publicação na branch `develop`. O GitHub Project `9ADJT-fase-5` permanece privado; as fases 1 a 4 são somente referência de análise.
 - **Equipe:** nomes e funções dos integrantes (até cinco) para a introdução do vídeo de pitch e para o relatório.
 
 Não são decisões pendentes: o nome **Vaga Certa SUS**, o recorte de vaga liberada, os dois atores de negócio, a compatibilidade operacional, a ordem de espera entre compatíveis, o comando explícito de oferta, a oferta com prazo, a reoferta sem repetição e a métrica de vaga recuperada.
@@ -245,9 +246,9 @@ Regras do fluxo:
 
 O token de demonstração é enviado como `Authorization: Bearer <token>` e resolvido na borda para um principal interno com `actorType`, `actorId` e, para operador, `unitId`. O domínio recebe o principal, não o token. A ordem de verificação é: autenticar (`401`), validar o tipo de ator para o endpoint (`403`), carregar o recurso (`404`), verificar a titularidade do recurso (`403`) e só então validar o estado (`409`). O corpo da requisição nunca contém `patientId`, `actorId` nem o `unitId` do operador.
 
-### 7.5 Projeção física no DynamoDB (condicional, TASK-007)
+### 7.5 Projeção física no DynamoDB (TASK-007)
 
-Esta seção só vale se a etapa DynamoDB for aprovada. O fake continua sendo a referência funcional, e o adapter DynamoDB deve reproduzir o comportamento observável dele.
+Esta seção define a persistência AWS obrigatória posterior à demonstração local. O fake continua sendo a referência funcional, e o adapter DynamoDB deve reproduzir o comportamento observável dele.
 
 **Problema.** A disponibilidade é declarada antes de existir qualquer vaga e pode cobrir várias datas. A busca de candidatos conhece unidade, serviço e horário da vaga, mas não conhece o paciente. Por isso a chave de consulta precisa ser derivada da data de cada janela e gravada na declaração.
 
@@ -499,7 +500,7 @@ Operações idempotentes: `DELETE` de interesse já `WITHDRAWN` retorna `204`; a
 ### Requisitos não funcionais
 
 - **RNF-01:** domínio e casos de uso não importam Quarkus, AWS SDK, API Gateway, DynamoDB ou classes de configuração; a dependência é `infra → application → domain`.
-- **RNF-02:** a primeira implementação, a API demonstrável e a demonstração oficial usam adapters locais em memória e não exigem AWS; a integração AWS só entra depois.
+- **RNF-02:** a primeira implementação, a API demonstrável e a demonstração local usam adapters locais em memória; depois delas, a integração AWS e o deploy no ambiente de demonstração são obrigatórios conforme TASK-007, TASK-013 e TASK-020.
 - **RNF-03:** no adapter DynamoDB, candidatos são consultados por `Query` em chave conhecida (seção 7.5), nunca por `Scan` no caminho principal.
 - **RNF-04:** no adapter DynamoDB, o limite de 100 conta referências projetadas lidas por tentativa, antes da filtragem; ao atingi-lo sem concluir a busca, a API retorna `422 CANDIDATE_LIMIT_REACHED`. O fake tem a mesma semântica observável.
 - **RNF-05:** a limitação de 100 nunca é escondida: ela aparece no contrato, nos testes e no relatório.
@@ -515,7 +516,7 @@ Operações idempotentes: `DELETE` de interesse já `WITHDRAWN` retorna `204`; a
 
 ## 12. Épicos, tarefas priorizadas e critérios de aceitação
 
-A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demonstrável, a demonstração local e a entrega do hackathon. `P2` é condicional e só começa depois da demonstração local aprovada. A ordem de execução está na seção 13; os números das tarefas não indicam ordem.
+A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demonstrável, a qualidade, a demonstração local, a infraestrutura AWS e a publicação da fase. `P2` cobre a persistência AWS posterior à demonstração local; SNS e SES permanecem extensões condicionais. A ordem de execução está na seção 13; os números das tarefas não indicam ordem.
 
 ### ÉPICO 1 — Produto e contratos (P0)
 
@@ -584,6 +585,7 @@ A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demo
   - [ ] Há um teste de arquitetura em `src/test` com ArchUnit ou verificação equivalente que falha quando a direção de dependência é violada e confirma o isolamento do domínio.
   - [ ] A notificação permanece uma porta com adapter demonstrativo no próprio `vaga-service`; não há segundo serviço obrigatório nesta etapa.
   - [ ] A partir da raiz, `mvn clean verify` (ou o Maven Wrapper equivalente, quando adotado) termina com sucesso, compila o parent e `vaga-service`, executa os testes unitários e o teste de isolamento arquitetural, sem exigir AWS, credenciais ou infraestrutura externa.
+  - [ ] Um `run.sh` simples e versionado na raiz oferece comandos para dependências, build, testes, validação local, `sam validate`, ajuda e os comandos operacionais consumidos por CI/CD, sempre direcionados ao único `vaga-service`; ele não cria módulos nem serviços adicionais.
   - [ ] O resultado verificável da tarefa é: reactor com somente `vaga-service`, compilação em Java 17, Quarkus 3.8.4 resolvido pelo parent, teste arquitetural verde e processo local iniciado na porta documentada pelo README.
 
 #### TASK-004 — Definir portas, casos de uso e principal interno
@@ -734,8 +736,8 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
 #### TASK-014 — Executar demonstração ponta a ponta local
 
 - **Prioridade:** P1
-- **Dependências:** TASK-006, TASK-008, TASK-009, TASK-010, TASK-011, TASK-012 e TASK-017; usa adapters locais, sem depender de TASK-007 ou TASK-013
-- **Descrição:** demonstrar com dados fictícios, sobre a API local, uma vaga liberada, compatibilidade, oferta, notificação, aceite, recusa, expiração, reoferta e métrica. Se a etapa AWS for aprovada e concluída, o mesmo roteiro é repetido depois como verificação de fumaça dentro de TASK-013.
+- **Dependências:** TASK-006, TASK-008, TASK-009, TASK-010, TASK-011, TASK-012 e TASK-017; a prova local usa adapters locais e antecede TASK-007, TASK-013 e TASK-020
+- **Descrição:** demonstrar com dados fictícios, sobre a API local, uma vaga liberada, compatibilidade, oferta, notificação, aceite, recusa, expiração, reoferta e métrica. Depois da prova local, o roteiro de negócio é usado como base dos smoke tests do ambiente AWS em TASK-013 e TASK-020.
 - **Critérios de aceitação:**
   - [ ] O ambiente é preparado e reiniciado pelo procedimento da TASK-017.
   - [ ] Operador autenticado registra uma vaga da própria unidade sem iniciar oferta automática.
@@ -771,26 +773,42 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] Há testes de contrato do evento, de duas falhas de publicação, do `notification-retry` e do estado `FAILED`.
   - [ ] `mvn clean verify` passa sem exigir AWS real para os testes unitários.
 
+#### TASK-019 — Implantar CI, Sonar e Quality Gate
+
+- **Prioridade:** P1
+- **Dependências:** TASK-003, TASK-015 e documentação dos comandos do runner; deve estar concluída antes de TASK-020
+- **Descrição:** configurar o ciclo de integração contínua da fase com GitHub Actions, build Maven, testes, JaCoCo, análise SonarCloud ou SonarQube e Quality Gate obrigatório. O CI deve validar pull requests e pushes relevantes para `develop`, bloquear o merge quando o gate falhar e manter secrets e configuração sem credenciais no código.
+- **Critérios de aceitação:**
+  - [ ] O workflow executa em pull requests e em pushes para `develop`, usando Java 17 e Maven ou o Maven Wrapper do projeto.
+  - [ ] O pipeline executa build, testes unitários e de arquitetura e falha quando qualquer etapa falhar.
+  - [ ] JaCoCo gera relatório de cobertura e o relatório é consumido pela análise Sonar.
+  - [ ] A análise SonarCloud ou SonarQube avalia bugs, vulnerabilidades, code smells, duplicação e cobertura, com configuração documentada.
+  - [ ] O Quality Gate é aguardado e o pipeline falha quando o gate não passa; a proteção de branch bloqueia o merge nessa situação.
+  - [ ] Tokens do Sonar e demais secrets são configurados no GitHub Actions Environment ou nos secrets do repositório, nunca no código, no backlog ou nos logs.
+  - [ ] O workflow usa permissões mínimas e não grava credenciais AWS estáticas; qualquer configuração AWS futura usa o mecanismo de identidade definido para o ambiente.
+  - [ ] O `run.sh` da TASK-003 documenta os comandos locais equivalentes e a diferença entre validação local e CI.
+  - [ ] A documentação registra como consultar artefatos, cobertura, análise e resultado do Quality Gate sem expor secrets.
+
 #### TASK-016 — Preparar documentação e roteiro de avaliação
 
 - **Prioridade:** P1
-- **Dependências:** TASK-001, TASK-002, TASK-009 e TASK-014
-- **Descrição:** organizar relatório, diagrama, links, aprendizados, limitações e os dois roteiros exigidos pelo PDF, distinguindo o que foi demonstrado do que é evolução.
+- **Dependências:** TASK-001, TASK-002, TASK-009, TASK-014 e TASK-019
+- **Descrição:** organizar relatório, diagrama, links, aprendizados, limitações e os dois roteiros exigidos pelo PDF, distinguindo o que foi demonstrado localmente, o que foi publicado na AWS e o que permanece como evolução condicional, como SNS e SES.
 - **Critérios de aceitação:**
   - [ ] O relatório contém os sete itens obrigatórios do PDF: resumo executivo, problema identificado, descrição da solução, processo de desenvolvimento, detalhes técnicos (com diagrama simples da arquitetura), links úteis (inclusive o repositório de código) e aprendizados e próximos passos.
   - [ ] O processo de desenvolvimento descreve apenas as etapas realmente executadas, sem inventar oficinas ou pesquisas.
   - [ ] O pitch de até oito minutos segue a estrutura sugerida: introdução com a equipe (nome e função) e o problema (cerca de 1 min), solução e diferencial (cerca de 3 min), impacto com casos de uso (cerca de 2 min) e próximos passos (cerca de 2 min).
   - [ ] O vídeo do MVP de até oito minutos mostra a API local ponta a ponta com dados fictícios, usando curl, Postman ou Swagger, e destaca os pontos-chave.
   - [ ] A demonstração mostra o gatilho explícito, a primeira tentativa, a recusa ou expiração, a reoferta sem repetição, o aceite e a métrica.
-  - [ ] O material informa o que não foi implementado (DynamoDB, AWS real, SES e SNS, se for o caso) e como seria implementado, conforme a dica do PDF para MVP parcial.
-  - [ ] A arquitetura, os estados, a autorização, a privacidade, a limitação de 100 referências e a limitação da entrega ao menos uma vez estão documentadas.
+  - [ ] O material informa o que não foi implementado, incluindo SES e SNS se permanecerem condicionais, e registra a implantação AWS obrigatória, conforme a execução de TASK-013 e TASK-020.
+  - [ ] A arquitetura, os estados, a autorização, a privacidade, a limitação de 100 referências, a limitação da entrega ao menos uma vez e as evidências de qualidade e publicação estão documentadas.
   - [ ] O material deixa claro que o MVP não faz triagem, diagnóstico, prontuário ou integração nacional.
 
 #### TASK-018 — Montar e verificar o pacote de entrega do PDF
 
 - **Prioridade:** P1
-- **Dependências:** TASK-014 e TASK-016; decisões pendentes de repositório e equipe resolvidas
-- **Descrição:** produzir o documento exigido pelo PDF e verificar que o avaliador consegue abrir todos os materiais. O PDF exige a entrega pela plataforma da FIAP em um documento `.txt` ou `.doc` que contenha o link de um Drive com acesso público, com os materiais da seção "Entrega".
+- **Dependências:** TASK-014 e TASK-016; decisões de repositório e equipe resolvidas, com evidências de TASK-019 e TASK-020
+- **Descrição:** produzir o documento exigido pelo PDF e verificar que o avaliador consegue abrir todos os materiais. O PDF exige a entrega pela plataforma da FIAP em um documento `.txt` ou `.doc` que contenha o link de um Drive com acesso público, com os materiais da seção "Entrega" e os links da publicação AWS quando disponíveis.
 - **Critérios de aceitação:**
   - [ ] Existe uma pasta de Drive com exatamente os três materiais: vídeo do pitch, vídeo do MVP funcionando e relatório do projeto.
   - [ ] Cada vídeo tem duração de no máximo 8 minutos, conferida no arquivo final antes do envio.
@@ -801,15 +819,15 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] O documento foi enviado pela plataforma da FIAP e a data da verificação foi registrada.
   - [ ] Nenhum token, e-mail real ou dado pessoal real aparece nos vídeos, no relatório ou no documento.
 
-### ÉPICO 7 — Persistência e AWS condicionais (P2)
+### ÉPICO 7 — Persistência e AWS (P2)
 
-Este épico só começa depois da demonstração local (TASK-014) e da aprovação das decisões pendentes de ambiente e canal. Nada aqui é pré-requisito do relatório, dos vídeos ou da entrega.
+Este épico começa depois da demonstração local (TASK-014). TASK-007 e TASK-013 são entregas obrigatórias do caminho AWS da fase; SNS e SES permanecem extensões condicionais que não bloqueiam o deploy principal.
 
 #### TASK-007 — Implementar o adapter DynamoDB
 
 - **Prioridade:** P2
-- **Dependências:** TASK-006, TASK-008 e TASK-014; aprovação da decisão de ambiente
-- **Descrição:** implementar o adapter DynamoDB como alternativa aos repositórios em memória, seguindo a seção 7.5: projeção física das janelas, `Query` em chave conhecida, limite de referências lidas e filtragem explícita da janela. A API local (TASK-008) passa a poder usá-lo por configuração, sem mudar o domínio.
+- **Dependências:** TASK-006, TASK-008 e TASK-014; deve ser concluída antes de TASK-013
+- **Descrição:** implementar o adapter DynamoDB como persistência AWS do caminho de demonstração, seguindo a seção 7.5: projeção física das janelas, `Query` em chave conhecida, limite de referências lidas e filtragem explícita da janela. A API local (TASK-008) passa a poder usá-lo por configuração, sem mudar o domínio; a implementação é obrigatória para o deploy AWS da fase.
 - **Critérios de aceitação:**
   - [ ] A modelagem física de vagas, interesses, ofertas, projeções e índices está documentada e corresponde à tabela de padrões de acesso da seção 7.5, sem criar nova entidade de domínio.
   - [ ] `WaitingInterest` permanece o registro canônico; a escrita gera uma referência por data UTC intersectada, na partição `AVAIL#{unitId}#{serviceCode}#{data}`, com chave de ordenação `{enteredAt}#{interestId}`, com `enteredAt` no formato de largura fixa da seção 7.1, e a avaliação da métrica no DynamoDB reproduz `countedAsRecovered` conforme a seção 9.4.
@@ -823,20 +841,40 @@ Este épico só começa depois da demonstração local (TASK-014) e da aprovaç�
   - [ ] A métrica lê todas as vagas do período pelo índice da unidade para os totais e pagina somente `evidencias`.
   - [ ] Mapeamentos domínio/DynamoDB, criação e remoção da projeção, e a mesma suíte de comportamento do fake têm testes.
 
-#### TASK-013 — Preparar adapters AWS somente após aprovação
+#### TASK-013 — Preparar infraestrutura e deploy AWS obrigatório
 
-- **Prioridade:** P2
-- **Dependências:** TASK-003, TASK-007, TASK-010, TASK-011 e TASK-014; aprovação explícita do desenho e da decisão de ambiente
-- **Descrição:** configurar, somente após aprovação, API Gateway e Lambda sobre a API já provada localmente, com DynamoDB no SAM; CloudWatch e IAM entram com privilégio mínimo. SNS e SES são extensões condicionais.
+- **Prioridade:** P1
+- **Dependências:** TASK-003, TASK-007, TASK-010, TASK-011 e TASK-014; não depende de aprovação prévia para ser executada
+- **Descrição:** preparar a infraestrutura AWS obrigatória do único `vaga-service` para o ambiente de demonstração. A tarefa cobre SAM/CloudFormation, Lambda Quarkus, API Gateway, DynamoDB, CloudWatch, IAM de menor privilégio, configuração por ambiente, deploy, outputs, smoke tests, rollback ou remoção segura e documentação. SNS e SES podem permanecer como adapters condicionais e não bloqueiam o deploy principal.
 - **Critérios de aceitação:**
-  - [ ] O template, se criado, contém somente API Gateway, Lambda, DynamoDB e recursos de observabilidade necessários ao fluxo aprovado.
-  - [ ] As funções usam roles com menor privilégio.
-  - [ ] O adapter de notificação não recebe acesso ao DynamoDB sem necessidade.
-  - [ ] Segredos e tokens não são versionados.
-  - [ ] `sam validate --lint` passa quando o template existir.
-  - [ ] Não são adicionados EventBridge, SQS, RabbitMQ, GraphQL ou scheduler recorrente.
-  - [ ] SNS e SES só aparecem se a decisão pendente de ambiente e canal for resolvida a favor deles.
-  - [ ] O roteiro de TASK-014 é repetido contra a implantação como verificação de fumaça, com a tabela dedicada de demonstração.
+  - [ ] O template SAM/CloudFormation define o `vaga-service` em Lambda Quarkus, API Gateway, DynamoDB e os recursos de CloudWatch necessários ao fluxo.
+  - [ ] A configuração separa os ambientes local, teste e demonstração, usa parâmetros, variáveis ou secrets externos e não inclui credenciais, tokens ou e-mails reais no código ou no template.
+  - [ ] As roles e policies de IAM seguem menor privilégio para Lambda, DynamoDB, CloudWatch e o mecanismo de publicação usado; o adapter de notificação não recebe acesso ao DynamoDB sem necessidade.
+  - [ ] O template passa em `sam validate --lint` e o empacotamento da Lambda Quarkus é reproduzível com `sam build`.
+  - [ ] O deploy é executado em um ambiente AWS dedicado de demonstração, com nome de stack, região, parâmetros, outputs e procedimento documentados.
+  - [ ] API Gateway encaminha as rotas da API para a Lambda Quarkus, e DynamoDB mantém a tabela dedicada da demonstração conforme a seção 7.5.
+  - [ ] CloudWatch recebe logs operacionais sem tokens, segredos, e-mails completos ou dados clínicos, com retenção e identificação do ambiente documentadas.
+  - [ ] O roteiro de TASK-014 é executado contra a API Gateway como smoke test, cobrindo criação de vaga, oferta, aceite ou recusa, reoferta e métrica.
+  - [ ] Existe procedimento testado para rollback ou remoção segura da stack e da tabela dedicada, sem apagar recursos fora do ambiente de demonstração.
+  - [ ] Não são adicionados EventBridge, SQS, RabbitMQ, GraphQL, scheduler recorrente ou módulos separados `receive-feedback`, `send-notification`, `generate-report` ou `local-http`.
+  - [ ] SNS e SES permanecem opcionais: só são habilitados se o canal real for aprovado e não impedem o deploy principal com o adapter demonstrativo.
+  - [ ] A documentação registra arquitetura, parâmetros, pré-requisitos, deploy, outputs, smoke tests, rollback/remoção, limites e evidências do ambiente de demonstração.
+
+#### TASK-020 — Executar CD, publicação e verificação do deploy
+
+- **Prioridade:** P1
+- **Dependências:** TASK-013 e TASK-019; depende também de TASK-014 para o roteiro de smoke test
+- **Descrição:** configurar a publicação após merge em `develop`, empacotar o único `vaga-service`, executar `sam build` e deploy AWS, registrar outputs, verificar a API Gateway com smoke tests, guardar evidências e documentar rollback ou remoção segura. A pipeline usa secrets/environments e OIDC, sem credenciais estáticas no repositório.
+- **Critérios de aceitação:**
+  - [ ] A pipeline de CD é disparada após merge em `develop` ou por uma execução manual controlada no mesmo branch, sem publicar alterações de outras branches.
+  - [ ] A pipeline executa build Maven, testes aplicáveis, `sam build` e o deploy da stack de demonstração com os parâmetros do ambiente.
+  - [ ] A autenticação AWS usa OIDC com GitHub Environment ou mecanismo equivalente de curta duração; não há access keys ou secrets AWS estáticos versionados.
+  - [ ] Os outputs do CloudFormation, incluindo a URL base da API Gateway e o identificador da stack, são registrados como artefato e na documentação da publicação sem expor secrets.
+  - [ ] Smoke tests contra a API Gateway verificam autenticação, criação de vaga, oferta, aceite ou recusa, reoferta e métrica conforme o roteiro aprovado.
+  - [ ] A pipeline falha quando o empacotamento, deploy ou smoke test falhar e conserva logs e evidências suficientes para diagnóstico.
+  - [ ] Existe procedimento documentado e verificado para rollback ou remoção segura da stack e da tabela de demonstração, limitado aos recursos do ambiente.
+  - [ ] A publicação usa o único `vaga-service` e não cria `receive-feedback`, `send-notification`, `generate-report` ou `local-http` como módulos separados.
+  - [ ] A documentação registra gatilho, parâmetros, outputs, smoke tests, evidências, rollback/remoção e os limites do ambiente de demonstração.
 
 ---
 
@@ -851,12 +889,13 @@ Este épico só começa depois da demonstração local (TASK-014) e da aprovaç�
 | 5 | Fixtures, seed por roteiro e reset por reinício | TASK-017 | API local e autorização |
 | 6 | Evento, notificação, retry e idempotência (publisher e consumidor locais) | TASK-010, TASK-011, TASK-012 | API local e autorização |
 | 7 | Demonstração local ponta a ponta e testes | TASK-014, TASK-015 | itens 1 a 6 |
-| 8 | Relatório, roteiros e vídeos | TASK-016 | demonstração local |
-| 9 | Pacote de entrega com link público do Drive e verificação de acesso | TASK-018 | relatório, vídeos, decisões de repositório e equipe |
-| 10 (condicional) | Adapter DynamoDB | TASK-007 | demonstração local e aprovação do ambiente |
-| 11 (condicional) | SAM, Lambda, API Gateway, CloudWatch, IAM e verificação de fumaça | TASK-013 | TASK-007 e aprovação |
+| 8 | Adapter DynamoDB obrigatório após a demonstração local | TASK-007 | TASK-014 e TASK-015 |
+| 9 | Infraestrutura AWS obrigatória para o ambiente de demonstração | TASK-013 | TASK-007, TASK-010, TASK-011 e TASK-014 |
+| 10 | CI, Sonar, JaCoCo e Quality Gate obrigatório | TASK-019 | TASK-003, TASK-015 |
+| 11 | CD, publicação AWS e smoke tests contra API Gateway | TASK-020 | TASK-013, TASK-019 e TASK-014 |
+| 12 | Relatório, roteiros, vídeos e pacote de entrega | TASK-016, TASK-018 | TASK-014, TASK-019 e TASK-020 |
 
-A primeira entrega implementável é TASK-005 e TASK-006 com repositórios em memória. A demonstração demonstrável, o relatório e o pacote de entrega (itens 1 a 9) não dependem de DynamoDB, AWS, SES, SNS nem de um segundo serviço. Os itens 10 e 11 são opcionais e só entram se houver aprovação e tempo.
+A primeira entrega implementável é TASK-005 e TASK-006 com repositórios em memória. A demonstração local continua anterior à persistência e ao deploy AWS, mas TASK-007, TASK-013, TASK-019 e TASK-020 são entregas obrigatórias da fase. SNS e SES podem permanecer condicionais e não bloqueiam o deploy principal.
 
 ---
 
@@ -876,7 +915,7 @@ A primeira entrega implementável é TASK-005 e TASK-006 com repositórios em me
 | Envio duplicado de e-mail após falha no meio | limitação declarada (entrega ao menos uma vez); `eventId` em memória no adapter demonstrativo; sem prometer exatamente uma vez |
 | A consulta DynamoDB ficar ampla demais ou exigir `Scan` | projeção por data na partição de unidade e serviço, `Query` com `Limit = 100` sobre referências, erro explícito `CANDIDATE_LIMIT_REACHED` |
 | Escritas grandes na declaração de disponibilidade | no máximo 5 janelas de 7 dias e 42 itens por transação |
-| O escopo AWS crescer | provar primeiro com um serviço Quarkus e adapters em memória; DynamoDB e AWS são P2 e condicionais |
+| O escopo AWS crescer | provar primeiro com um serviço Quarkus e adapters em memória; manter TASK-007, TASK-013 e TASK-020 limitadas ao caminho de deploy obrigatório, sem criar serviços ou módulos adicionais |
 | SES impedir a demonstração | usar adapter demonstrativo, preservando o contrato de notificação |
 | Autenticação consumir o MVP | usar bearer tokens externos na demonstração e manter principal interno independente do provedor |
 | Demonstração não repetível ou com dados reais | fixtures fictícias, roteiro de preparação e reset por reinício (TASK-017) |
@@ -900,11 +939,11 @@ O diferencial está na combinação de disponibilidade declarada, compatibilidad
 
 ### Funcionalidade do MVP — 30%
 
-TASK-005, TASK-006, TASK-008, TASK-009, TASK-017, TASK-010, TASK-011, TASK-012 e TASK-014 formam a prova funcional: registrar vaga, declarar disponibilidade, iniciar oferta, encontrar compatível, notificar, aceitar ou recusar, reofertar sem repetir e medir recuperação, tudo por API local e repetível. TASK-015 sustenta a confiança nos testes. A demonstração não depende de frontend nem de AWS.
+TASK-005, TASK-006, TASK-008, TASK-009, TASK-017, TASK-010, TASK-011, TASK-012 e TASK-014 formam a prova funcional local: registrar vaga, declarar disponibilidade, iniciar oferta, encontrar compatível, notificar, aceitar ou recusar, reofertar sem repetir e medir recuperação. TASK-015 sustenta a confiança nos testes. TASK-007, TASK-013, TASK-019 e TASK-020 completam a persistência AWS, o deploy, a qualidade e a publicação obrigatórios da fase. A demonstração local antecede o ambiente AWS, e nenhum dos dois depende de frontend.
 
 ### Apresentação — 20%
 
-TASK-016 prepara dois vídeos de no máximo oito minutos: um pitch com equipe, problema, solução, diferencial, impacto e próximos passos; e uma demonstração da API com a limitação do adapter de notificação e das integrações AWS explicada quando aplicável. TASK-018 garante que os vídeos cheguem ao avaliador por link público.
+TASK-016 prepara dois vídeos de no máximo oito minutos: um pitch com equipe, problema, solução, diferencial, impacto e próximos passos; e uma demonstração que apresenta a API local e as evidências do deploy AWS, com a limitação do adapter de notificação e das integrações SNS/SES explicada quando aplicável. TASK-018 garante que os vídeos cheguem ao avaliador por link público.
 
 ### Documentação — 10%
 
@@ -939,7 +978,7 @@ O MVP está pronto quando:
 - [ ] Todos os endpoints respondem com os códigos, corpos e envelope de erro da seção 9.
 - [ ] O domínio e a API local funcionam sem AWS; a arquitetura serverless posterior está documentada sem ser pré-requisito da prova.
 - [ ] A demonstração é repetível por fixtures e reset documentados (TASK-017).
-- [ ] A consulta física proposta para DynamoDB, se implementada, não usa `Scan` no caminho principal e informa o limite de referências.
+- [ ] A consulta física do DynamoDB está implementada para o caminho AWS, não usa `Scan` no caminho principal e informa o limite de referências.
 - [ ] A publicação de evento e a notificação têm retry, status separados e reprocessamento manual verificáveis.
 - [ ] O sistema não faz triagem, diagnóstico, priorização clínica, prontuário ou integração nacional.
 - [ ] O relatório e os dois roteiros atendem aos requisitos do PDF, com vídeos limitados a oito minutos.
@@ -950,8 +989,8 @@ O MVP está pronto quando:
 
 ## 17. Registro de evidência e controle de versão
 
-- **Estado atual:** a pasta `fase-5` é um repositório Git (`jeffesa/9ADJT-fase-5`, branch `develop`), criado depois da aprovação do backlog, com o GitHub Project `9ADJT-fase-5`. As alterações anteriores a esse repositório não têm commit a auditar; a evidência delas é o conteúdo deste arquivo. A partir do commit inicial, o diff e as mensagens de commit servem de evidência.
-- **Fora do alcance desta etapa:** código, `pom.xml`, infraestrutura AWS e deploy.
+- **Estado atual:** a pasta `fase-5` é um repositório Git público (`jeffesa/9ADJT-fase-5`) na branch de trabalho e publicação `develop`, com o GitHub Project `9ADJT-fase-5` privado. O diff e as mensagens de commit servem de evidência das alterações; as fases 1 a 4 são somente referência de análise e não são alteradas.
+- **Fora do alcance desta etapa de planejamento:** código, `pom.xml`, workflow, configuração Sonar, infraestrutura AWS, secrets e deploy não são criados agora. Eles permanecem entregas futuras obrigatórias do backlog, com SNS e SES condicionais.
 - **Quando existir repositório:** cada tarefa gera commit com mensagem convencional (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`) que registra as verificações executadas, e a auditoria passa a comparar o diff com o escopo da tarefa.
 - **Fases anteriores:** as fases 1 a 4 servem somente como referência de análise e não são alteradas.
 
@@ -959,9 +998,10 @@ O MVP está pronto quando:
 
 ## 18. Próximos passos após aprovação do backlog
 
-1. Confirmar as decisões pendentes da seção 6.2 sem ampliar o recorte funcional.
-2. Lançar as tarefas deste backlog como issues no GitHub Project `9ADJT-fase-5`, com labels, milestones e prioridades.
-3. Implementar primeiro o domínio com fakes em memória e validar TASK-005 e TASK-006.
-4. Implementar a API local, a autorização, as fixtures, o evento e a notificação conforme os contratos aprovados (TASK-008, TASK-009, TASK-017, TASK-010 a TASK-012).
-5. Executar a demonstração local e os testes (TASK-014, TASK-015); preparar relatório, vídeos e pacote de entrega (TASK-016, TASK-018).
-6. Adicionar DynamoDB, API Gateway, Lambda, CloudWatch e IAM somente se a demonstração AWS for aprovada (TASK-007, TASK-013); SES e SNS permanecem extensões condicionais.
+1. Confirmar as decisões pendentes da seção 6.2 sem ampliar o recorte funcional; SNS e SES continuam condicionais e não bloqueiam o deploy.
+2. Manter as tarefas deste backlog como issues no GitHub Project `9ADJT-fase-5`, com labels, milestones, prioridades e campos Kanban atualizados.
+3. Implementar primeiro a fundação Java 17, Quarkus 3.8.4, o único `vaga-service` e o runner, conforme TASK-003.
+4. Implementar o domínio com fakes em memória e validar TASK-005 e TASK-006.
+5. Implementar a API local, a autorização, as fixtures, o evento e a notificação conforme os contratos aprovados (TASK-008, TASK-009, TASK-017, TASK-010 a TASK-012).
+6. Executar a demonstração local e os testes (TASK-014, TASK-015), implementar o adapter DynamoDB (TASK-007), publicar a infraestrutura AWS (TASK-013), executar CI/Sonar/Quality Gate (TASK-019) e concluir CD, smoke tests e evidências (TASK-020).
+7. Preparar relatório, vídeos e pacote de entrega (TASK-016, TASK-018), registrando o deploy AWS e mantendo SNS/SES como extensões condicionais.
