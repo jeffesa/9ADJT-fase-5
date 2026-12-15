@@ -555,14 +555,36 @@ A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demo
 
 - **Prioridade:** P0
 - **Dependências:** TASK-002
-- **Descrição:** criar a base Java 17 com Quarkus 3.8.x e um único módulo `vaga-service` para o MVP.
+- **Ponto de partida técnico:** depois que os contratos de TASK-002 estiverem fechados, esta é a primeira tarefa de implementação. Ela cria somente a fundação executável e verificável do MVP; não implementa ainda as regras de negócio, a persistência AWS ou a infraestrutura de implantação.
+- **Descrição:** criar um projeto Maven multi-module em Java 17 com um parent e exatamente um módulo filho, `vaga-service`, usando Quarkus 3.8.4 centralizado no parent. O módulo deve estabelecer um package root único e coerente, a árvore `domain`/`application`/`infra`, a configuração local segura e a verificação automatizada da Clean Architecture para receber as tarefas seguintes.
+- **Estrutura mínima esperada:**
+  ```text
+  pom.xml
+  vaga-service/
+    pom.xml
+    src/main/java/com/fiap/vagacerta/
+      domain/
+      application/
+      infra/
+    src/main/resources/
+      application.properties
+    src/test/java/com/fiap/vagacerta/
+  ```
+  O package root pode ser ajustado antes da implementação, mas deve ser único, documentado e usado de forma consistente em `main` e `test`; a referência acima segue o padrão de package da fase 4. Não criar módulos Maven adicionais para domínio, notificação, API ou adapters.
+- **Dependências Maven:** declarar somente as dependências necessárias para a fundação e para os testes desta etapa, com cada dependência justificada no `pom.xml`. Quarkus 3.8.4, plugins e versões compartilhadas ficam centralizados no parent; dependências de AWS, DynamoDB, SNS, SES ou outros adapters entram somente nas tarefas que as exigirem e não são pré-requisito desta fundação.
+- **Configuração e execução:** manter `src/main/resources/application.properties` como base e declarar os perfis Quarkus `test`, `dev` e `demo` com valores explícitos e seguros. A execução local deve usar uma porta definida e documentada, com `8080` como referência, sem tokens, credenciais, endpoints privados ou outros segredos versionados. O README deve explicar pré-requisitos, uso do Maven ou do Maven Wrapper, seleção de perfil, porta local e o comando de verificação. Adicionar o Maven Wrapper (`mvnw`, `mvnw.cmd` e `.mvn/wrapper`) se a configuração Maven for compatível. O `.gitignore` deve excluir `target/`, artefatos de IDE e arquivos de configuração local que possam conter segredos, sem esconder código, testes ou arquivos do wrapper.
 - **Critérios de aceitação:**
-  - [ ] O parent Maven contém somente o módulo necessário à primeira prova.
-  - [ ] Java 17 e a versão 3.8.x do Quarkus ficam centralizados.
-  - [ ] O módulo separa `domain`, `application` e `infra`, com dependência `infra → application → domain`.
-  - [ ] O domínio não contém anotações de framework ou persistência.
-  - [ ] A notificação é uma porta com adapter demonstrativo, sem segundo serviço obrigatório.
-  - [ ] `mvn clean verify` passa quando a implementação desta etapa existir.
+  - [ ] O parent Maven tem packaging `pom` e contém exatamente o módulo `vaga-service`; não há outro módulo no reactor da primeira prova.
+  - [ ] Java 17, Quarkus 3.8.4 e as versões de plugins compartilhadas ficam centralizados no parent, sem duplicação desnecessária no módulo.
+  - [ ] O package root é único e coerente, e a árvore de produção contém `domain`, `application` e `infra`; os testes ficam em `vaga-service/src/test` com a mesma raiz lógica.
+  - [ ] A dependência estrutural é verificável como `infra → application → domain`; `domain` não importa `application` ou `infra`, `application` não importa `infra` e o domínio não contém anotações de framework ou persistência.
+  - [ ] `application.properties` e os perfis `test`, `dev` e `demo` existem, usam a porta local documentada e não contêm segredos; a configuração de `demo` mantém a execução local independente de AWS real.
+  - [ ] O `.gitignore` cobre os artefatos de build, IDE e configuração local sensível; o README permite iniciar e verificar o serviço a partir de um clone limpo.
+  - [ ] O Maven Wrapper é versionado quando compatível com o projeto e executa os mesmos comandos documentados; quando não for compatível, a decisão e o comando Maven suportado ficam registradas no README.
+  - [ ] Há um teste de arquitetura em `src/test` com ArchUnit ou verificação equivalente que falha quando a direção de dependência é violada e confirma o isolamento do domínio.
+  - [ ] A notificação permanece uma porta com adapter demonstrativo no próprio `vaga-service`; não há segundo serviço obrigatório nesta etapa.
+  - [ ] A partir da raiz, `mvn clean verify` (ou o Maven Wrapper equivalente, quando adotado) termina com sucesso, compila o parent e `vaga-service`, executa os testes unitários e o teste de isolamento arquitetural, sem exigir AWS, credenciais ou infraestrutura externa.
+  - [ ] O resultado verificável da tarefa é: reactor com somente `vaga-service`, compilação em Java 17, Quarkus 3.8.4 resolvido pelo parent, teste arquitetural verde e processo local iniciado na porta documentada pelo README.
 
 #### TASK-004 — Definir portas, casos de uso e principal interno
 
