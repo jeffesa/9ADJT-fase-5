@@ -74,10 +74,10 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 
 - **Objetivo:** criar a base compilável de um único serviço Quarkus para que qualquer desenvolvedor consiga iniciar o projeto com Java 17.
 - **Contexto:** a primeira entrega deve seguir a fundação da fase 4, com POM pai, módulos explícitos, BOM e compilação real, sem começar por documentação de produto.
-- **Artefatos:** `pom.xml` raiz com `<modules><module>vaga-service</module></modules>`, `vaga-service/pom.xml`, `vaga-service/src/main/resources/application.properties`, `.gitignore` com `target/`, `.idea/`, `.DS_Store`, `.env` e `.aws/`.
-- **Componentes/módulos:** parent Maven; único módulo `vaga-service`; Quarkus BOM 3.8.4; Java 17; extensões REST JSON, OpenAPI, Bean Validation, Lambda e DynamoDB; profiles `dev`, `test` e `prod`. SNS/SES não entram como dependência obrigatória.
-- **Comandos/verificação:** `java -version`; `mvn -B clean compile`; `mvn -B -Ptest clean compile`; confirmar que o módulo filho é o único módulo e que os arquivos secretos são ignorados.
-- **Critérios de aceitação:** `mvn -B clean compile` termina com sucesso em JDK 17; os POMs gerenciam Quarkus 3.8.4 e Java 17; os três profiles existem; a extensão Lambda e DynamoDB estão declaradas; nenhum módulo da fase 4 foi criado.
+- **Artefatos:** `pom.xml` raiz com `<modules><module>vaga-service</module></modules>`, `vaga-service/pom.xml`, `vaga-service/src/main/resources/application.properties`, `application-dev.properties`, `application-test.properties`, `application-prod.properties` e `.gitignore` com `target/`, `.idea/`, `.DS_Store`, `.env` e `.aws/`.
+- **Componentes/módulos:** parent Maven; único módulo `vaga-service`; Quarkus BOM 3.8.4; Java 17; extensões REST JSON, OpenAPI, Bean Validation, Lambda e DynamoDB; profiles executáveis `dev`, `test` e `prod`. `dev` fixa `vaga.persistence.adapter=localstack`, `quarkus.dynamodb.endpoint-override=http://localhost:4566` e `quarkus.aws.region=us-east-1`; `test` fixa `vaga.persistence.adapter=mock` e não define endpoint AWS; `prod` fixa `vaga.persistence.adapter=dynamodb`, exige `AWS_REGION` e não define endpoint override. SNS/SES não entram como dependência obrigatória.
+- **Comandos/verificação:** `java -version`; `mvn -B clean compile`; `mvn -B -Pdev help:active-profiles`; `mvn -B -Ptest clean compile`; `mvn -B -Pprod -DskipTests compile`; conferir os três arquivos de profile com `grep` para os valores `localstack`/`http://localhost:4566`, `mock` e `dynamodb`/`AWS_REGION`, além de confirmar o único módulo e os arquivos secretos ignorados.
+- **Critérios de aceitação:** `mvn -B clean compile` termina com sucesso em JDK 17; os POMs gerenciam Quarkus 3.8.4 e Java 17; os três profiles existem e selecionam exatamente os adapters/endpoints descritos; `prod` não aponta para localhost e falha sem região AWS; a extensão Lambda e DynamoDB estão declaradas; nenhum módulo da fase 4 foi criado.
 - **Dependências:** nenhuma; é a fundação técnica inicial.
 - **Definition of Done:** POM pai/filho, profiles, extensões, `.gitignore` e compilação verde estão revisados em uma árvore limpa.
 - **Desbloqueia:** TASK-002.
@@ -87,9 +87,9 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 - **Objetivo:** estabelecer a direção de dependências e a configuração executável do serviço antes das regras de negócio.
 - **Contexto:** o domínio precisa permanecer independente de Quarkus e AWS, enquanto a composição deve permitir trocar fake por DynamoDB.
 - **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/domain/`, `application/`, `infra/`, `vaga-service/src/test/java/com/fiap/vagacerta/architecture/CleanArchitectureTest.java`, `vaga-service/src/main/resources/application.properties`, `application-dev.properties`, `application-test.properties` e `application-prod.properties`.
-- **Componentes/módulos:** pacotes domain/application/infra; composition root; configuração de porta, tabela e logging por profile; teste ArchUnit em `CleanArchitectureTest.java` que verifica a direção de dependências.
-- **Comandos/verificação:** `mvn -B clean verify`; executar `mvn -B -Dtest=CleanArchitectureTest test`; verificar que `domain` não importa Quarkus, AWS ou HTTP e que cada profile pode ser carregado sem segredo.
-- **Critérios de aceitação:** a regra `infra → application → domain` é verificada automaticamente; o domínio compila sem framework; `dev`, `test` e `prod` têm propriedades distintas e seguras; nenhum adapter é usado pelo domínio.
+- **Componentes/módulos:** pacotes domain/application/infra; composition root; configuração de porta, tabela e logging por profile; teste ArchUnit em `CleanArchitectureTest.java` que verifica a direção de dependências e a seleção de adapter. `dev` aponta para LocalStack em `http://localhost:4566` com `vaga.persistence.adapter=localstack`; `test` usa `vaga.persistence.adapter=mock` sem endpoint AWS; `prod` usa `vaga.persistence.adapter=dynamodb`, exige `AWS_REGION` e rejeita endpoint local.
+- **Comandos/verificação:** `mvn -B clean verify`; `mvn -B -Dtest=CleanArchitectureTest test`; `mvn -B -Pdev -Dquarkus.profile=dev test`; `mvn -B -Ptest -Dquarkus.profile=test test`; `mvn -B -Pprod -Dquarkus.profile=prod -DskipTests compile`; verificar que `domain` não importa Quarkus, AWS ou HTTP e que cada profile carrega o adapter esperado sem segredo.
+- **Critérios de aceitação:** a regra `infra → application → domain` é verificada automaticamente; o domínio compila sem framework; `dev`, `test` e `prod` carregam propriedades distintas e seguras, com os endpoints/adapters fixados; o profile `prod` não usa localhost; nenhum adapter é usado pelo domínio.
 - **Dependências:** TASK-001, porque os POMs e o módulo precisam existir.
 - **Definition of Done:** árvore, composição, profiles e teste de direção passam em `mvn -B clean verify`.
 - **Desbloqueia:** TASK-003.
@@ -134,12 +134,12 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 
 - **Objetivo:** fornecer gateways em memória que executem o fluxo inteiro antes da persistência AWS.
 - **Contexto:** o fake é a referência funcional para comparar o adapter DynamoDB sem alterar comportamento.
-- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/fake/`, `vaga-service/src/test/java/com/fiap/vagacerta/infra/fake/` e fixtures de teste.
-- **Componentes/módulos:** repositórios fake de vagas, interesses e ofertas; operação atômica; cursor; paginação; controle de duplicidade; armazenamento de eventos e notificações.
-- **Comandos/verificação:** `mvn -B clean verify`; executar o fluxo local com `Clock` fixo; testar concorrência, no-op idempotente, paginação, limite de 100 candidatos e reinício do processo.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/fake/`, `vaga-service/src/test/java/com/fiap/vagacerta/infra/fake/`, `docs/testing/FAKE_BEHAVIOR.md` e fixtures de teste.
+- **Componentes/módulos:** repositórios fake de vagas, interesses e ofertas; operação atômica; cursor; paginação; controle de duplicidade; armazenamento de eventos e notificações; `FAKE_BEHAVIOR.md` lista as diferenças permitidas entre fake e DynamoDB por cenário.
+- **Comandos/verificação:** `mvn -B clean verify`; executar o fluxo local com `Clock` fixo; testar concorrência, no-op idempotente, paginação, limite de 100 candidatos e reinício do processo; conferir `docs/testing/FAKE_BEHAVIOR.md` contra os cenários automatizados.
 - **Critérios de aceitação:** criar/retirar/aceitar não deixa estados impossíveis; duas chamadas concorrentes não recuperam a mesma vaga; o fake suporta todo o fluxo da seção 1 sem AWS; paginação não perde nem duplica item.
 - **Dependências:** TASK-005.
-- **Definition of Done:** fakes e testes determinísticos reproduzem o MVP local e documentam as diferenças esperadas para DynamoDB.
+- **Definition of Done:** fakes, testes determinísticos e `docs/testing/FAKE_BEHAVIOR.md` reproduzem o MVP local e registram, por cenário, as diferenças permitidas para DynamoDB.
 - **Desbloqueia:** TASK-007.
 
 ### TASK-007 — REST API, OpenAPI, validation, and error envelopes
@@ -219,7 +219,7 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 - **Objetivo:** substituir o fake por DynamoDB sem mudar regras, contratos ou resultados do MVP.
 - **Contexto:** a busca de candidatos precisa de projeção por disponibilidade, ordenação por `enteredAt` e proteção contra corridas.
 - **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/persistence/dynamodb/`, mappers/records, `infra/template.yaml` (tabela futura), documentação em `docs/architecture/DYNAMODB.md` e testes de contrato.
-- **Componentes/módulos:** tabela dedicada; item canônico; projeção `AVAIL#{unitId}#{serviceCode}#{yyyy-MM-dd}`; para cada uma das uma a cinco janelas, criar uma referência em cada data UTC coberta pelo intervalo semiaberto `[windowStart,windowEnd)`, com `interestId`, `windowStart`, `windowEnd`, `enteredAt` e chave de ordenação `enteredAt#interestId`; ao alterar ou retirar disponibilidade, apagar as referências antigas e gravar as novas em operação condicional/transacional; GSI; `Query` com cursor; registros `EVENT#{eventId}` e `NOTIFY#{eventId}`; `TransactWriteItems`; o limite de 100 conta interesses distintos após deduplicar referências de várias datas, não itens físicos.
+- **Componentes/módulos:** tabela `VagaCertaTable` com chave primária `PK`/`SK` (String/String); registros canônicos usam `PK=SLOT#<slotId>|INTEREST#<interestId>|OFFER#<offerId>|EVENT#<eventId>|NOTIFY#<eventId>` e `SK=META`. A projeção de disponibilidade usa itens `PK=AVAIL#<unitId>#<serviceCode>#<yyyy-MM-dd>`, `SK=<enteredAt>#<interestId>`, e atributos `interestId`, `windowStart`, `windowEnd`, `enteredAt`, `GSI1PK=ENTITY#<type>`, `GSI1SK=STATE#<state>#<updatedAt>#<id>`; o índice exato é `EntityStateIndex` (`GSI1PK`/`GSI1SK`, projeção `INCLUDE` dos atributos `status`, `unitId`, `serviceCode`, `updatedAt`). Para cada uma das uma a cinco janelas, criar uma referência em cada data UTC coberta pelo intervalo semiaberto `[windowStart,windowEnd)`, apagar referências antigas e gravar as novas em operação condicional/transacional; usar `Query` na tabela e `EntityStateIndex` somente para estado. Registros `EVENT#{eventId}` e `NOTIFY#{eventId}` mantêm estados separados; o limite de 100 conta interesses distintos após deduplicar referências de várias datas, não itens físicos.
 - **Comandos/verificação:** `mvn -B -Dtest='*Dynamo*Test' test`; validar mappers, criação/remoção da projeção de todas as janelas, condições/transações, estados de evento/notificação, paginação, corrida aceite/expiração e equivalência fake/Dynamo; confirmar que matching consulta somente as partições de data relevantes, deduplica por `interestId`, para em 100 candidatos distintos e não usa `Scan`.
 - **Critérios de aceitação:** criação/retirada/aceite protegem unicidade e estado com condições/transações; a rota lê no máximo 100 referências por tentativa; cursor não perde item; índice e chave suportam a ordem; nenhuma tabela de outro serviço é criada.
 - **Dependências:** TASK-012 e TASK-006; o fake continua referência de comportamento.
@@ -231,19 +231,19 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 - **Objetivo:** consolidar a suíte automatizada das regras e casos de uso sem credenciais AWS.
 - **Contexto:** testes de domínio, aplicação, fakes, eventos, autorização e métricas precisam falhar de forma determinística antes da integração real.
 - **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/domain/`, `application/`, `infra/fake/`, fixtures e configuração de testes.
-- **Componentes/módulos:** JUnit 5; mocks/fakes; `Clock` fixo; transições; matching; autorização; métricas; retry/idempotência; persistência em memória.
-- **Comandos/verificação:** `mvn -B clean verify`; executar sem `AWS_ACCESS_KEY_ID`/credenciais; conferir a lista de testes e comprovar que o relatório de cobertura não é requisito desta task, pois a configuração JaCoCo pertence à TASK-018.
-- **Critérios de aceitação:** toda transição e caso de uso do primeiro fluxo tem teste; fronteira `now == expiresAt`, ordem e duplicidade são cobertas; testes não acessam AWS; JaCoCo gera XML e HTML sem excluir silenciosamente código de negócio.
+- **Componentes/módulos:** JUnit 5; mocks/fakes; `Clock` fixo; transições; matching; autorização; métricas; retry/idempotência; persistência em memória. Esta task não configura nem exige JaCoCo; os relatórios pertencem à TASK-018.
+- **Comandos/verificação:** `mvn -B clean verify`; executar sem `AWS_ACCESS_KEY_ID`/credenciais; conferir a lista de testes; executar `test ! -e vaga-service/target/site/jacoco && find vaga-service/target/surefire-reports -type f -name '*.xml'` para confirmar que há relatórios JUnit, mas JaCoCo ainda não foi configurado.
+- **Critérios de aceitação:** toda transição e caso de uso do primeiro fluxo tem teste; fronteira `now == expiresAt`, ordem e duplicidade são cobertas; testes não acessam AWS; nenhuma configuração de JaCoCo é antecipada nesta task.
 - **Dependências:** TASK-013.
-- **Definition of Done:** suíte verde, cobertura publicada localmente e lacunas registradas com teste pendente concreto.
+- **Definition of Done:** suíte verde, relatórios JUnit em `vaga-service/target/surefire-reports/` e todos os cenários listados têm teste automatizado; a geração de JaCoCo permanece pendente exclusivamente para a TASK-018.
 - **Desbloqueia:** TASK-015.
 
 ### TASK-015 — DynamoDB-compatible persistence integration tests
 
 - **Objetivo:** provar o comportamento do adapter DynamoDB em um ambiente local compatível antes da AWS.
 - **Contexto:** testes unitários não comprovam `Query`, condições, transações e projeções físicas.
-- **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/infra/persistence/integration/`, `docker-compose.test.yml` ou configuração compatível, `docs/testing/PERSISTENCE_TESTS.md`.
-- **Componentes/módulos:** DynamoDB Local/LocalStack aprovado; criação de tabela e GSI; fixtures; limpeza por teste; comparação com fake.
+- **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/infra/persistence/integration/`, `docker-compose.test.yml`, `docs/testing/PERSISTENCE_TESTS.md` e `docs/evidence/persistence/README.md`.
+- **Componentes/módulos:** DynamoDB Local em `docker-compose.test.yml`; criação de tabela e GSI; fixtures; limpeza por teste; comparação com fake.
 - **Comandos/verificação:** `docker compose -f docker-compose.test.yml up -d`; `mvn -B -Pintegration verify`; `docker compose -f docker-compose.test.yml down`.
 - **Critérios de aceitação:** testes verificam condição, `TransactWriteItems`, projeção, cursor, limite 100 e corrida; setup não usa AWS real; fake e adapter retornam os mesmos resultados nos cenários cobertos; limpeza é repetível.
 - **Dependências:** TASK-013 e TASK-014.
@@ -266,7 +266,7 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 
 - **Objetivo:** comprovar duas execuções repetíveis do fluxo completo local antes da infraestrutura AWS.
 - **Contexto:** o MVP backend-first precisa demonstrar recuperação explicável sem frontend e sem dados reais.
-- **Artefatos:** `scripts/local-smoke-test.sh`, `docs/demo/LOCAL_SMOKE.md` e diretório de evidências sanitizadas.
+- **Artefatos:** `scripts/local-smoke-test.sh`, `docs/demo/LOCAL_SMOKE.md` e `docs/evidence/local-smoke/` contendo `run-1.json`, `run-2.json` e `summary.md`, todos sanitizados.
 - **Componentes/módulos:** aplicação Quarkus local; fixture; curl; reinício; create-slot, declare-availability, offer-next, decline/expire, reoffer, accept, retry e metric.
 - **Comandos/verificação:** `./scripts/local-smoke-test.sh`; executar duas vezes com reinício entre execuções; verificar também token ausente, ator proibido, status inesperado e ausência de `501`.
 - **Critérios de aceitação:** a oferta registra unidade/serviço/janela e candidato explicável; recusa/expiração permite reoferta sem repetição; aceite registra recuperação uma vez; retry é idempotente; métrica é consistente; script falha em status inesperado.
@@ -303,8 +303,8 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 - **Objetivo:** declarar a infraestrutura AWS mínima e de menor privilégio para um único serviço.
 - **Contexto:** deploy AWS é obrigatório, mas a infraestrutura não deve copiar funções ou módulos da fase 4.
 - **Artefatos:** `infra/template.yaml`, `infra/samconfig.toml`, `infra/policies/lambda-dynamodb-policy.json`, `docs/deploy/STACK_RESOURCES.md` e policy inline da função.
-- **Componentes/módulos:** uma Lambda Quarkus; API Gateway; uma tabela DynamoDB e índices; IAM mínimo para tabela/logs; parâmetros/outputs; log group CloudWatch; SNS/SES somente opcionais.
-- **Comandos/verificação:** `mvn -B package -DskipTests`; `sam build`; `sam validate --lint`; inspecionar recursos e negar qualquer `receive-feedback`, `send-notification`, `generate-report`, `local-http`, broker adicional ou segunda tabela.
+- **Componentes/módulos:** uma Lambda Quarkus; API Gateway; uma tabela DynamoDB e `EntityStateIndex`; parâmetros/outputs; log group CloudWatch; SNS/SES somente opcionais. A role de execução da Lambda permite somente `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query` e `TransactWriteItems` nos recursos `${VagaCertaTable.Arn}` e `${VagaCertaTable.Arn}/index/EntityStateIndex`, além de `logs:CreateLogStream` e `logs:PutLogEvents` no recurso `arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/vaga-service-${Environment}:*`; o trust é somente `lambda.amazonaws.com`; não há `iam:*`, `sts:*`, `iam:PassRole`, `dynamodb:Scan`, `dynamodb:CreateTable` ou permissões SNS/SES na role da Lambda.
+- **Comandos/verificação:** `mvn -B package -DskipTests`; `sam build`; `sam validate --lint`; inspecionar `infra/policies/lambda-dynamodb-policy.json` e `infra/template.yaml` para confirmar a allowlist de ações, os ARNs da tabela/index/log group e o trust `lambda.amazonaws.com`; negar qualquer `*` de ação/recurso, `receive-feedback`, `send-notification`, `generate-report`, `local-http`, broker adicional ou segunda tabela.
 - **Critérios de aceitação:** template valida e empacota; Lambda/API/tabela/log group têm nomes e parâmetros dedicados; policy não concede `*` desnecessário; outputs incluem URL e tabela; nenhum recurso proibido é declarado.
 - **Dependências:** TASK-019 e TASK-013.
 - **Definition of Done:** SAM reproduz o único serviço e os recursos mínimos, sem deploy nesta task.
@@ -314,10 +314,10 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 
 - **Objetivo:** permitir troubleshooting e operação por sinais úteis sem vazar dados sensíveis.
 - **Contexto:** observabilidade deve cobrir HTTP, Lambda e negócio, com retenção e alarmes interpretáveis.
-- **Artefatos:** instrumentação em `vaga-service/src/main/java/com/fiap/vagacerta/infra/observability/`, recursos no `infra/template.yaml`, `docs/qualidade/MONITORING_GUIDE.md` e testes de logging.
-- **Componentes/módulos:** correlation/request/event/offer IDs; log group e retenção; métricas de latência/erro/oferta/recuperação/retry; alarmes; redaction de token, e-mail completo e clínica.
-- **Comandos/verificação:** `mvn -B -Dtest='*ObservabilityTest' test`; `sam validate --lint`; revisar amostras de log e limiares; conferir que cada alarme tem ação e interpretação documentadas.
-- **Critérios de aceitação:** uma ocorrência pode ser correlacionada; retenção está definida; métricas têm unidade e dimensão; limiares são justificados; logs não contêm token, e-mail completo, CPF, clínica ou conteúdo de notificação.
+- **Artefatos:** instrumentação em `vaga-service/src/main/java/com/fiap/vagacerta/infra/observability/`, recursos no `infra/template.yaml`, `docs/qualidade/MONITORING_GUIDE.md`, `docs/evidence/observability/sample-log.json` e testes de logging.
+- **Componentes/módulos:** correlation/request/event/offer IDs; log group com retenção de 30 dias; métricas de latência/erro/oferta/recuperação/retry; alarmes fixos `Api5xxCountAlarm` (metric `Http5xxCount`, `Sum`, `>=5`, período 300s, 1 avaliação), `LambdaErrorsAlarm` (`AWS/Lambda Errors`, `Sum`, `>=3`, 300s, 1 avaliação), `LambdaDurationAlarm` (`Duration`, `p95`, `>=2000ms`, 300s, 2 avaliações) e `NotificationRetryAlarm` (`NotificationRetryCount`, `Sum`, `>=10`, 600s, 1 avaliação), todos com `TreatMissingData=notBreaching` e `AlarmActions` apontando para o parâmetro opcional `AlarmTopicArn` quando fornecido, com o runbook correspondente como ação operacional; redaction de token, e-mail completo e clínica.
+- **Comandos/verificação:** `mvn -B -Dtest='*ObservabilityTest' test`; `sam validate --lint`; conferir em `infra/template.yaml` e `docs/qualidade/MONITORING_GUIDE.md` os quatro nomes, métricas, unidades, períodos, contagens, `notBreaching`, target `AlarmTopicArn` e runbook; revisar a amostra sanitizada.
+- **Critérios de aceitação:** uma ocorrência pode ser correlacionada; retenção é 30 dias; métricas têm unidade e dimensão; os quatro alarmes usam exatamente os valores definidos e notificam `AlarmTopicArn` quando configurado; logs não contêm token, e-mail completo, CPF, clínica ou conteúdo de notificação.
 - **Dependências:** TASK-020.
 - **Definition of Done:** logging, métricas, alarmes, redaction, retenção e guia operacional são testados.
 - **Desbloqueia:** TASK-022.
@@ -327,9 +327,9 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 - **Objetivo:** publicar a stack de demonstração por CI/CD autorizado e sem chaves AWS estáticas.
 - **Contexto:** o deploy precisa ser auditável, limitado a branch/ambiente e reversível quando falhar.
 - **Artefatos:** job de deploy em `.github/workflows/ci-cd.yml`, trust policy documentada em `docs/deploy/OIDC_TRUST_POLICY.md`, `docs/deploy/AWS_DEPLOY_GUIDE.md` e `infra/samconfig.toml`.
-- **Componentes/módulos:** GitHub Environment; `id-token: write`; trust por repositório/branch/ambiente; role de menor privilégio; `mvn package`; `sam build`; `sam deploy`; outputs/concurrency.
-- **Comandos/verificação:** validar YAML; em ambiente autorizado executar `mvn -B package -DskipTests`, `sam build` e `sam deploy --config-env demo`; conferir stack/output e falha tratada.
-- **Critérios de aceitação:** somente branch/ambiente autorizado publica; OIDC subject é explícito; não há `AWS_ACCESS_KEY_ID` estático; concorrência evita deploy simultâneo; falha não é reportada como sucesso; stack é dedicada e parametrizada.
+- **Componentes/módulos:** GitHub Environment `demo`; `id-token: write`; somente `push` na branch `develop` pode iniciar deploy; trust AWS limitado ao repositório `jeffesa/9ADJT-fase-5` e ao subject OIDC exato `repo:jeffesa/9ADJT-fase-5:environment:demo`; role `GitHubActionsDeployRole`; `mvn package`; `sam build`; `sam deploy`; stack fixa `vaga-certa-sus-fase5-demo`; outputs/concurrency `deploy-demo` com um job por vez.
+- **Comandos/verificação:** validar YAML; em ambiente autorizado executar `mvn -B package -DskipTests`, `sam build` e `sam deploy --config-env demo`; conferir que o job exige `github.ref == 'refs/heads/develop'`, `github.event_name == 'push'` e `environment: demo`, que a trust policy aceita somente `aud=sts.amazonaws.com` e o `sub` exato, e que stack/output e falha são tratados.
+- **Critérios de aceitação:** somente o evento `push` da branch `develop` no repositório `jeffesa/9ADJT-fase-5`, com o GitHub Environment `demo`, publica a stack `vaga-certa-sus-fase5-demo`; a trust policy permite somente `aud=sts.amazonaws.com` e `sub=repo:jeffesa/9ADJT-fase-5:environment:demo`; não há `AWS_ACCESS_KEY_ID` estático; concorrência `deploy-demo` evita deploy simultâneo; falha não é reportada como sucesso; stack é dedicada e parametrizada.
 - **Dependências:** TASK-019, TASK-020 e TASK-021.
 - **Definition of Done:** caminho CD autorizado, reproduzível, auditável e com rollback documentado está pronto.
 - **Desbloqueia:** TASK-023.
@@ -350,10 +350,10 @@ Cada task contém título técnico, objetivo, contexto, artefatos com caminhos c
 
 - **Objetivo:** verificar após deploy a saúde da API, a autorização e o fluxo de negócio na stack dedicada.
 - **Contexto:** smoke pós-deploy deve consumir outputs reais e falhar com diagnóstico quando qualquer status fugir do contrato.
-- **Artefatos:** `scripts/smoke-test.sh`, `docs/deploy/POST_DEPLOY_SMOKE.md` e evidência sanitizada.
+- **Artefatos:** `scripts/smoke-test.sh`, `docs/deploy/POST_DEPLOY_SMOKE.md` e `docs/evidence/aws-smoke/` contendo `run-1.json`, `run-2.json` e `summary.md`, todos sanitizados.
 - **Componentes/módulos:** leitura de outputs CloudFormation; curl; rotas não autenticadas/autenticadas; create-slot, declare-availability, offer-next, decline/expire, reoffer, accept e métrica.
 - **Comandos/verificação:** `STACK_NAME=... ./scripts/smoke-test.sh`; executar com outputs da stack dedicada; validar códigos esperados, logs de correlação e ausência de dado real.
-- **Critérios de aceitação:** smoke cobre `401`, autorização, fluxo feliz e expiração/reoferta; falha em qualquer código inesperado; não depende de SNS/SES; não usa produção; salva somente evidência segura e deixa rollback acionável.
+- **Critérios de aceitação:** smoke cobre `401`, autorização, fluxo feliz e expiração/reoferta; falha em qualquer código inesperado; não depende de SNS/SES; não usa produção; grava somente `docs/evidence/aws-smoke/run-1.json`, `run-2.json` e `summary.md` com valores fictícios e redaction; deixa rollback acionável.
 - **Dependências:** TASK-023 e TASK-022.
 - **Definition of Done:** smoke AWS é repetível, parametrizado por stack e documentado com entradas/saídas esperadas.
 - **Desbloqueia:** TASK-025.
@@ -407,3 +407,4 @@ for p in /Users/jefferson/Documents/FIAP/fase-1 /Users/jefferson/Documents/FIAP/
 ```
 
 O commit e o push desta tarefa devem conter somente `docs/planejamento/BACKLOG.md`. `.agents`, credenciais, exports de issues e qualquer alteração pré-existente não entram no stage. O gate independente deve revisar cada task individualmente contra os campos obrigatórios, a cobertura executável da fase 4 e os critérios de issue/Project; qualquer finding exige correção antes do veredito `APPROVED`.
+![alt text](image.png)
