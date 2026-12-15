@@ -685,7 +685,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] O perfil de demonstração aceita uma configuração de falha forçada do publisher local (por exemplo `DEMO_FORCE_PUBLISH_FAILURE=true`), para demonstrar `eventStatus = RETRY_REQUIRED` e o retry manual sem criar endpoint administrativo. A configuração só existe no perfil de demonstração e fica desligada por padrão.
   - [ ] O reset consiste em reiniciar o processo (estado em memória) e repetir o roteiro; o procedimento está escrito e foi executado duas vezes seguidas com o mesmo resultado.
   - [ ] Não existe endpoint de seed ou reset na API.
-  - [ ] Se a etapa AWS for aprovada, o reset usa uma tabela dedicada de demonstração, nunca uma tabela compartilhada, e não usa `Scan`.
+  - [ ] No ambiente AWS obrigatório, o reset usa uma tabela dedicada de demonstração, nunca uma tabela compartilhada, e não usa `Scan`.
 
 ### ÉPICO 5 — Evento e notificação (P1)
 
@@ -715,7 +715,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] Mensagem contém somente unidade, serviço, horário, prazo e instrução operacional.
   - [ ] Reentrega do mesmo `eventId` não gera envio duplicado.
   - [ ] Duas falhas temporárias mantêm a oferta e registram `notificationStatus = RETRY_REQUIRED`; erro permanente registra `FAILED`.
-  - [ ] O adapter demonstrativo permite mostrar a notificação sem depender de SES.
+  - [ ] O adapter demonstrativo permite mostrar a notificação sem depender de SES; SES permanece uma extensão condicional que não bloqueia o deploy AWS obrigatório.
   - [ ] Qualquer role futura de notificação tem somente as permissões necessárias.
 
 #### TASK-012 — Tratar falhas, retry e idempotência
@@ -808,7 +808,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
 
 - **Prioridade:** P1
 - **Dependências:** TASK-014 e TASK-016; decisões de repositório e equipe resolvidas, com evidências de TASK-019 e TASK-020
-- **Descrição:** produzir o documento exigido pelo PDF e verificar que o avaliador consegue abrir todos os materiais. O PDF exige a entrega pela plataforma da FIAP em um documento `.txt` ou `.doc` que contenha o link de um Drive com acesso público, com os materiais da seção "Entrega" e os links da publicação AWS quando disponíveis.
+- **Descrição:** produzir o documento exigido pelo PDF e verificar que o avaliador consegue abrir todos os materiais. O PDF exige a entrega pela plataforma da FIAP em um documento `.txt` ou `.doc` que contenha o link de um Drive com acesso público, com os materiais da seção "Entrega" e os links da publicação AWS.
 - **Critérios de aceitação:**
   - [ ] Existe uma pasta de Drive com exatamente os três materiais: vídeo do pitch, vídeo do MVP funcionando e relatório do projeto.
   - [ ] Cada vídeo tem duração de no máximo 8 minutos, conferida no arquivo final antes do envio.
