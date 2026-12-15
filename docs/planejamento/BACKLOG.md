@@ -4,7 +4,7 @@
 >
 > O produto mantém o nome oficial **Vaga Certa SUS**. Este backlog define um recorte próprio para recuperar vagas de atendimento já liberadas, sem criar um sistema geral de agendamento, regulação clínica ou prontuário.
 >
-> **Escopo desta etapa:** planejamento. Este arquivo não cria código, `pom.xml`, infraestrutura, template SAM/CloudFormation, workflow, configuração AWS, repositório Git, commit ou GitHub Project. Os contratos, nomes de campos e chaves descritos aqui são especificações para implementação futura.
+> **Escopo desta etapa:** planejamento. Este arquivo não cria código, `pom.xml`, infraestrutura, template SAM/CloudFormation, workflow ou configuração AWS. O repositório Git e o GitHub Project `9ADJT-fase-5` foram criados depois da aprovação deste backlog. Os contratos, nomes de campos e chaves descritos aqui são especificações para implementação futura.
 
 ---
 
@@ -157,7 +157,7 @@ As listas abaixo separam o que orienta o backlog do que ainda precisa de confirm
 - **Política de retenção:** confirmar por quanto tempo registros operacionais e eventos serão mantidos fora do ambiente de demonstração.
 - **Limite de referências lidas por tentativa:** confirmar se 100 atende ao cenário fictício; ampliar é evolução, não mudança da regra de compatibilidade.
 - **Prazo padrão da oferta:** confirmar o valor configurável (`expiresAt = createdAt + prazo`) usado fora da demonstração. Proposta: 30 minutos; o perfil de demonstração usa um valor curto configurável para mostrar a expiração sem edição de código.
-- **Repositório de código:** definir onde o código será publicado (o PDF pede o link nos "Links úteis" do relatório) e se ele será público para a avaliação. A criação do repositório e do GitHub Project é etapa posterior a este backlog.
+- **Repositório de código:** definir onde o código será publicado (o PDF pede o link nos "Links úteis" do relatório) e se ele será público para a avaliação. O repositório `jeffesa/9ADJT-fase-5` e o GitHub Project `9ADJT-fase-5` já foram criados; a visibilidade pública do repositório está para validação.
 - **Equipe:** nomes e funções dos integrantes (até cinco) para a introdução do vídeo de pitch e para o relatório.
 
 Não são decisões pendentes: o nome **Vaga Certa SUS**, o recorte de vaga liberada, os dois atores de negócio, a compatibilidade operacional, a ordem de espera entre compatíveis, o comando explícito de oferta, a oferta com prazo, a reoferta sem repetição e a métrica de vaga recuperada.
@@ -251,7 +251,7 @@ Esta seção só vale se a etapa DynamoDB for aprovada. O fake continua sendo a 
 
 **Problema.** A disponibilidade é declarada antes de existir qualquer vaga e pode cobrir várias datas. A busca de candidatos conhece unidade, serviço e horário da vaga, mas não conhece o paciente. Por isso a chave de consulta precisa ser derivada da data de cada janela e gravada na declaração.
 
-**Projeção.** `WaitingInterest` é o registro canônico. Para cada data UTC que alguma janela da declaração intersecta, a escrita cria **uma** referência (`AvailabilityRef`) por data, na partição `AVAIL#{unitId}#{serviceCode}#{yyyy-MM-dd}`, com chave de ordenação `{enteredAt}#{interestId}`. A referência guarda `interestId`, `enteredAt` e as janelas da declaração. Ela não é entidade de domínio, só um índice físico derivado. Como o `enteredAt` é fixo e a ordenação é por chave, a ordem de espera sai da própria `Query`, com desempate por `interestId`.
+**Projeção.** `WaitingInterest` é o registro canônico. Para cada data UTC que alguma janela da declaração intersecta, a escrita cria **uma** referência (`AvailabilityRef`) por data, na partição `AVAIL#{unitId}#{serviceCode}#{yyyy-MM-dd}`, com chave de ordenação `{enteredAt}#{interestId}`, em que `enteredAt` usa formato UTC de largura fixa `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` (sempre três casas de milissegundo), para que a ordem lexicográfica seja a ordem cronológica. A referência guarda `interestId`, `enteredAt` e as janelas da declaração. Ela não é entidade de domínio, só um índice físico derivado. Como o `enteredAt` é fixo e a ordenação é por chave, a ordem de espera sai da própria `Query`, com desempate por `interestId`.
 
 **Limites da declaração (que mantêm a escrita pequena):** no máximo 5 janelas, cada uma com no máximo 7 dias, o que cobre no máximo 8 datas UTC por janela e, portanto, no máximo 40 referências. Com o registro canônico e o item de bloqueio de duplicidade, uma declaração grava no máximo 42 itens em uma única transação, abaixo do limite de itens de `TransactWriteItems`.
 
@@ -266,7 +266,7 @@ Como não há alteração parcial de disponibilidade no MVP, não existe "atuali
 
 **Consulta de candidatos.** `Query` na partição `AVAIL#{unitId}#{serviceCode}#{data UTC de scheduledAt}`, em ordem crescente, com `Limit = 100`. As referências lidas são confirmadas com `BatchGetItem` no registro canônico, e o adapter aplica a filtragem de status `WAITING`, a exclusão de paciente/interesse já tentado na vaga e a contenção `start <= scheduledAt < end` usando o canônico. Nunca há `Scan`.
 
-**O que o limite de 100 conta.** Conta **referências projetadas lidas por tentativa de `offer-next`**, antes de qualquer filtragem. Não conta apenas candidatos ativos nem apenas compatíveis. Se as 100 referências lidas não produzirem um candidato e a `Query` indicar que há mais itens, a resposta é `422 CANDIDATE_LIMIT_REACHED`, sem paginar para além do limite. O fake aplica a mesma semântica: ordena os interesses que têm janela intersectando a data UTC de `scheduledAt` por `enteredAt` e `interestId`, e examina no máximo os 100 primeiros antes de filtrar.
+**O que o limite de 100 conta.** Conta **referências projetadas lidas por tentativa de `offer-next`**, antes de qualquer filtragem. Não conta apenas candidatos ativos nem apenas compatíveis. Se as 100 referências lidas não produzirem um candidato e a `Query` indicar que há mais itens, a resposta é `422 CANDIDATE_LIMIT_REACHED`, sem paginar para além do limite. O fake aplica a mesma semântica: considera somente interesses em `WAITING` ou `OFFERED` (as referências de `WITHDRAWN` e `FULFILLED` não existem no DynamoDB e não contam), ordena os que têm janela intersectando a data UTC de `scheduledAt` por `enteredAt` e `interestId`, e examina no máximo os 100 primeiros antes de filtrar.
 
 **Demais padrões de acesso.**
 
@@ -352,6 +352,7 @@ Toda resposta de erro usa o mesmo envelope:
 | 409 | `CONCURRENT_UPDATE` | A condição de atualização falhou três vezes seguidas durante `offer-next` por concorrência. |
 | 422 | `CANDIDATE_LIMIT_REACHED` | As 100 referências lidas não produziram candidato e há mais itens (seção 7.5). |
 | 500 | `INTERNAL_ERROR` | Falha inesperada, sem detalhe interno. |
+| 501 | `NOT_IMPLEMENTED` | Somente durante a entrega incremental: rota presente, mas o comportamento depende de tarefa posterior (TASK-008 a TASK-012). Não existe na versão final do MVP. |
 
 ### 9.3 Endpoints
 
@@ -441,13 +442,13 @@ Operações idempotentes: `DELETE` de interesse já `WITHDRAWN` retorna `204`; a
   "vagasRecuperadas": 5,
   "taxaDeRecuperacao": 0.4167,
   "evidencias": [
-    { "slotId": "…", "serviceCode": "CARDIO-CONSULTA", "scheduledAt": "…", "createdAt": "…", "status": "RECOVERED", "recoveredAt": "…", "attempts": 2 }
+    { "slotId": "…", "serviceCode": "CARDIO-CONSULTA", "scheduledAt": "…", "createdAt": "…", "status": "RECOVERED", "recoveredAt": "…", "attempts": 2, "countedAsRecovered": true }
   ],
   "page": { "limit": 50, "nextCursor": "eyJjIjoi…" }
 }
 ```
 
-`taxaDeRecuperacao` é decimal entre 0 e 1 com quatro casas, ou `null` quando `vagasLiberadas = 0`. Os três totais cobrem **todas** as vagas do período e não mudam entre páginas. `evidencias` são as vagas com `createdAt` em `[from, to)`, ordenadas por `createdAt` e `slotId`; o `cursor` é opaco, codifica o último par `(createdAt, slotId)` retornado e o período, e só pagina `evidencias`. `nextCursor` é `null` na última página. Os 100 de `limit` contam evidências e não têm relação com o limite de referências de candidatos.
+`taxaDeRecuperacao` é decimal entre 0 e 1 com quatro casas, ou `null` quando `vagasLiberadas = 0`. Os três totais cobrem **todas** as vagas do período e não mudam entre páginas. `evidencias` são as vagas com `createdAt` em `[from, to)`, ordenadas por `createdAt` e `slotId`; o `cursor` é opaco, codifica o último par `(createdAt, slotId)` retornado e o período, e só pagina `evidencias`. `nextCursor` é `null` na última página. `countedAsRecovered` é `true` somente quando `status = RECOVERED` e `recoveredAt` está em `[from, to)`; uma vaga criada no período e recuperada depois dele aparece como evidência com `status = RECOVERED` e `countedAsRecovered = false`, e não entra em `vagasRecuperadas`. Os 100 de `limit` contam evidências e não têm relação com o limite de referências de candidatos.
 
 ---
 
@@ -594,7 +595,7 @@ A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demo
 
 - **Prioridade:** P0
 - **Dependências:** TASK-005
-- **Descrição:** implementar com repositórios fake em memória o comando `offer-next`, o filtro de compatibilidade, a seleção por ordem de espera, o prazo, o aceite, a recusa, a materialização da expiração, a retirada de interesse e a reoferta sem repetir pessoa. Os repositórios em memória são os adapters que sustentam a API demonstrável (TASK-008).
+- **Descrição:** implementar com repositórios fake em memória o comando `offer-next`, o filtro de compatibilidade, a seleção por ordem de espera, o prazo, o aceite, a recusa, a materialização da expiração, a retirada de interesse, a reoferta sem repetir pessoa e o caso de uso de consulta da métrica de recuperação (RF-10) sobre o repositório em memória. Os repositórios em memória são os adapters que sustentam a API demonstrável (TASK-008).
 - **Critérios de aceitação:**
   - [ ] Criar vaga ou disponibilidade isoladamente não cria oferta.
   - [ ] `offer-next` seleciona somente mesma unidade, mesmo serviço e janela contendo `scheduledAt`.
@@ -609,9 +610,10 @@ A prioridade `P0` é necessária para provar o núcleo. `P1` completa a API demo
   - [ ] Com a oferta pendente ainda dentro do prazo (`now < expiresAt`), `offer-next` retorna `OFFER_ALREADY_PENDING`.
   - [ ] Sem outro compatível após a materialização, o resultado é `NO_COMPATIBLE_INTEREST` e a oferta expirada permanece `EXPIRED`.
   - [ ] Retirada de interesse `WAITING` funciona e é idempotente; retirada de interesse `OFFERED` dentro do prazo retorna `INTEREST_IN_OFFER` sem mudar nenhum objeto; depois da recusa ou da expiração a retirada é aceita.
-  - [ ] O repositório fake de disponibilidades examina no máximo 100 interesses por tentativa antes de filtrar e sinaliza `CANDIDATE_LIMIT_REACHED` na semântica da seção 7.5.
+  - [ ] O repositório fake de disponibilidades considera só interesses `WAITING` e `OFFERED` e examina no máximo 100 por tentativa antes de filtrar e sinaliza `CANDIDATE_LIMIT_REACHED` na semântica da seção 7.5.
   - [ ] Aceite repetido, aceite fora do prazo, ausência de candidato e concorrência têm resultados previsíveis.
   - [ ] A métrica só conta uma recuperação após aceite válido.
+  - [ ] Existe o caso de uso de consulta da métrica (RF-10) sobre o repositório em memória: totais sobre todo o período `[from, to)` e `evidencias` paginadas por cursor `(createdAt, slotId)`, conforme a seção 9.4. TASK-008 apenas o expõe por HTTP, e TASK-007 o reimplementa no DynamoDB.
 
 ### ÉPICO 4 — API local protegida e dados de demonstração (P1)
 
@@ -624,7 +626,8 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
 - **Descrição:** expor os contratos da seção 9 em um Quarkus local, compondo o domínio com os repositórios fake/em memória e deixando regras e autorização nos casos de uso. A API executa o fluxo completo sem DynamoDB e sem AWS. A adaptação para API Gateway e Lambda é parte de TASK-013.
 - **Critérios de aceitação:**
   - [ ] Os endpoints do fluxo principal são exercitáveis por curl, Postman ou Swagger contra a API local.
-  - [ ] Cada endpoint devolve o código de sucesso, o corpo e o cabeçalho definidos na seção 9; `X-Request-Id` está presente em toda resposta.
+  - [ ] Cada endpoint do fluxo principal devolve o código de sucesso, o corpo e o cabeçalho definidos na seção 9; `X-Request-Id` está presente em toda resposta.
+  - [ ] Para os pontos que dependem de tarefas posteriores, TASK-008 entrega só o contrato presente (rota, formato do corpo e do erro): `notification-retry` e os campos `eventStatus` e `notificationStatus` ficam completos em TASK-010 a TASK-012, e `401` e `403` ficam completos em TASK-009. Até lá, essas rotas respondem `501 NOT_IMPLEMENTED` no envelope da seção 9.2 e esse código não entra nos critérios de aceite do MVP.
   - [ ] Corpos com `patientId`, `unitId` de operador ou campos desconhecidos retornam `400 VALIDATION_ERROR`.
   - [ ] `offer-next` é chamado explicitamente pelo operador e a resposta distingue `201 OFFER_CREATED` de `200 NO_COMPATIBLE_INTEREST`.
   - [ ] Handler não implementa compatibilidade, ordenação ou transição de estado.
@@ -655,6 +658,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] Nenhum token, e-mail real ou dado pessoal real aparece em arquivo versionado ou em documentação; e-mails usam o domínio reservado `example.org`.
   - [ ] Há um roteiro de preparação com chamadas curl/Postman em ordem fixa: o paciente A declara primeiro, depois B, depois C com janela que não contém o horário da vaga, de modo que a ordem de espera e o filtro de compatibilidade fiquem demonstráveis; datas são geradas relativas ao dia da execução.
   - [ ] O perfil de demonstração aceita um prazo de oferta curto e configurável, para mostrar a expiração sem alterar código.
+  - [ ] O perfil de demonstração aceita uma configuração de falha forçada do publisher local (por exemplo `DEMO_FORCE_PUBLISH_FAILURE=true`), para demonstrar `eventStatus = RETRY_REQUIRED` e o retry manual sem criar endpoint administrativo. A configuração só existe no perfil de demonstração e fica desligada por padrão.
   - [ ] O reset consiste em reiniciar o processo (estado em memória) e repetir o roteiro; o procedimento está escrito e foi executado duas vezes seguidas com o mesmo resultado.
   - [ ] Não existe endpoint de seed ou reset na API.
   - [ ] Se a etapa AWS for aprovada, o reset usa uma tabela dedicada de demonstração, nunca uma tabela compartilhada, e não usa `Scan`.
@@ -673,6 +677,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] O publisher tenta duas vezes e marca `eventStatus = PUBLISHED` ou `RETRY_REQUIRED`, sem alterar `notificationStatus`.
   - [ ] A oferta não é apagada e continua `PENDING` quando a publicação falha.
   - [ ] O comando de retry manual recupera `eventStatus = RETRY_REQUIRED` com o mesmo `eventId` e não republica um evento `PUBLISHED`.
+  - [ ] O publisher local aceita a falha forçada definida em TASK-017, usada nos testes e na demonstração.
   - [ ] O adapter e a serialização têm teste de contrato.
 
 #### TASK-011 — Enviar e-mail pelo adapter aprovado
@@ -784,7 +789,7 @@ Este épico só começa depois da demonstração local (TASK-014) e da aprovaç�
 - **Descrição:** implementar o adapter DynamoDB como alternativa aos repositórios em memória, seguindo a seção 7.5: projeção física das janelas, `Query` em chave conhecida, limite de referências lidas e filtragem explícita da janela. A API local (TASK-008) passa a poder usá-lo por configuração, sem mudar o domínio.
 - **Critérios de aceitação:**
   - [ ] A modelagem física de vagas, interesses, ofertas, projeções e índices está documentada e corresponde à tabela de padrões de acesso da seção 7.5, sem criar nova entidade de domínio.
-  - [ ] `WaitingInterest` permanece o registro canônico; a escrita gera uma referência por data UTC intersectada, na partição `AVAIL#{unitId}#{serviceCode}#{data}`, com chave de ordenação `{enteredAt}#{interestId}`.
+  - [ ] `WaitingInterest` permanece o registro canônico; a escrita gera uma referência por data UTC intersectada, na partição `AVAIL#{unitId}#{serviceCode}#{data}`, com chave de ordenação `{enteredAt}#{interestId}`, com `enteredAt` no formato de largura fixa da seção 7.5.
   - [ ] A declaração respeita no máximo 5 janelas de até 7 dias e grava no máximo 42 itens em uma única transação, junto com o item de bloqueio de duplicidade.
   - [ ] Retirada e aceite removem, na mesma transação, o bloqueio e as referências derivadas; recusa e expiração não alteram as referências; uma referência nunca é usada sem consultar o interesse canônico.
   - [ ] Candidatos são consultados por `Query` na partição da data UTC do horário da vaga, em ordem crescente, com `Limit = 100`; o caminho principal não usa `Scan`.
@@ -922,8 +927,8 @@ O MVP está pronto quando:
 
 ## 17. Registro de evidência e controle de versão
 
-- **Estado atual:** a pasta `fase-5` não é um repositório Git. Não há commit, diff nem mensagem de commit a auditar para este backlog. A evidência das alterações do planejamento é o conteúdo deste arquivo e o registro do autor em `docs/planejamento/.revisao/autor-log.md`.
-- **Fora do alcance desta etapa:** inicializar repositório, criar commit ou GitHub Project. Essas ações são etapa posterior, dependente da aprovação do backlog e da decisão sobre o repositório (seção 6.2).
+- **Estado atual:** a pasta `fase-5` é um repositório Git (`jeffesa/9ADJT-fase-5`, branch `develop`), criado depois da aprovação do backlog, com o GitHub Project `9ADJT-fase-5`. As alterações anteriores a esse repositório não têm commit a auditar; a evidência delas é o conteúdo deste arquivo. A partir do commit inicial, o diff e as mensagens de commit servem de evidência.
+- **Fora do alcance desta etapa:** código, `pom.xml`, infraestrutura AWS e deploy.
 - **Quando existir repositório:** cada tarefa gera commit com mensagem convencional (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`) que registra as verificações executadas, e a auditoria passa a comparar o diff com o escopo da tarefa.
 - **Fases anteriores:** as fases 1 a 4 servem somente como referência de análise e não são alteradas.
 
@@ -932,7 +937,7 @@ O MVP está pronto quando:
 ## 18. Próximos passos após aprovação do backlog
 
 1. Confirmar as decisões pendentes da seção 6.2 sem ampliar o recorte funcional.
-2. Definir o repositório de código e, em etapa posterior, criar o GitHub Project, somente após a revisão e aprovação deste backlog.
+2. Lançar as tarefas deste backlog como issues no GitHub Project `9ADJT-fase-5`, com labels, milestones e prioridades.
 3. Implementar primeiro o domínio com fakes em memória e validar TASK-005 e TASK-006.
 4. Implementar a API local, a autorização, as fixtures, o evento e a notificação conforme os contratos aprovados (TASK-008, TASK-009, TASK-017, TASK-010 a TASK-012).
 5. Executar a demonstração local e os testes (TASK-014, TASK-015); preparar relatório, vídeos e pacote de entrega (TASK-016, TASK-018).
