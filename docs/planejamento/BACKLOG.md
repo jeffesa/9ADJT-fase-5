@@ -190,7 +190,7 @@ Representa a disponibilidade declarada pelo paciente para uma combinação de un
 - `unitId`, `serviceCode`
 - `availabilityWindows`: de 1 a 5 intervalos `[start, end)` em UTC, cada um com `start < end`, `end` posterior ao instante da declaração e duração máxima de 7 dias
 - `notificationContact`: apenas `email`
-- `enteredAt`, definido pelo `Clock` do servidor na declaração
+- `enteredAt`, definido pelo `Clock` do servidor na declaração, em UTC com precisão de milissegundos e formato fixo `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'`
 - `status`: `WAITING`, `OFFERED`, `FULFILLED`, `WITHDRAWN`
 
 #### `SlotOffer`
@@ -725,7 +725,8 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] Aceite válido termina com vaga `RECOVERED`, `recoveredAt` preenchido e métrica incrementada.
   - [ ] Aceite em `expiresAt` falha com `409 OFFER_EXPIRED`.
   - [ ] Dois aceites concorrentes não recuperam a mesma vaga duas vezes.
-  - [ ] Falha de publicação deixa `eventStatus = RETRY_REQUIRED` e o retry manual é demonstrado.
+  - [ ] Falha de publicação, induzida pela configuração de falha forçada da TASK-017, deixa `eventStatus = RETRY_REQUIRED` e o retry manual é demonstrado.
+  - [ ] Nenhuma rota do fluxo principal responde `501 NOT_IMPLEMENTED` na demonstração final.
   - [ ] A consulta de métrica usa `from` e `to`, apresenta numerador, denominador e taxa sobre o período inteiro e mostra a página de evidências com `nextCursor` quando houver mais de uma página.
   - [ ] Acesso indevido retorna `403`; token ausente retorna `401`.
 
@@ -744,7 +745,7 @@ Estas tarefas usam os adapters em memória da TASK-006. Nenhuma depende do Dynam
   - [ ] Há testes para idempotência, atomicidade, falha condicional e concorrência de aceite.
   - [ ] Há testes de autorização entre pacientes, unidade correta, unidade diferente e ator incorreto.
   - [ ] Há testes do contrato HTTP: código de sucesso, corpo e envelope de erro por endpoint.
-  - [ ] Há testes da métrica: totais iguais em todas as páginas, cursor válido, `INVALID_CURSOR`, `INVALID_PERIOD` e `taxaDeRecuperacao = null` com denominador zero.
+  - [ ] Há testes da métrica: totais iguais em todas as páginas, `countedAsRecovered = false` para vaga criada no período e recuperada depois dele, cursor válido, `INVALID_CURSOR`, `INVALID_PERIOD` e `taxaDeRecuperacao = null` com denominador zero.
   - [ ] Há testes de contrato do evento, de duas falhas de publicação, do `notification-retry` e do estado `FAILED`.
   - [ ] `mvn clean verify` passa sem exigir AWS real para os testes unitários.
 
@@ -789,7 +790,7 @@ Este épico só começa depois da demonstração local (TASK-014) e da aprovaç�
 - **Descrição:** implementar o adapter DynamoDB como alternativa aos repositórios em memória, seguindo a seção 7.5: projeção física das janelas, `Query` em chave conhecida, limite de referências lidas e filtragem explícita da janela. A API local (TASK-008) passa a poder usá-lo por configuração, sem mudar o domínio.
 - **Critérios de aceitação:**
   - [ ] A modelagem física de vagas, interesses, ofertas, projeções e índices está documentada e corresponde à tabela de padrões de acesso da seção 7.5, sem criar nova entidade de domínio.
-  - [ ] `WaitingInterest` permanece o registro canônico; a escrita gera uma referência por data UTC intersectada, na partição `AVAIL#{unitId}#{serviceCode}#{data}`, com chave de ordenação `{enteredAt}#{interestId}`, com `enteredAt` no formato de largura fixa da seção 7.5.
+  - [ ] `WaitingInterest` permanece o registro canônico; a escrita gera uma referência por data UTC intersectada, na partição `AVAIL#{unitId}#{serviceCode}#{data}`, com chave de ordenação `{enteredAt}#{interestId}`, com `enteredAt` no formato de largura fixa da seção 7.2, e a avaliação da métrica no DynamoDB reproduz `countedAsRecovered` conforme a seção 9.4.
   - [ ] A declaração respeita no máximo 5 janelas de até 7 dias e grava no máximo 42 itens em uma única transação, junto com o item de bloqueio de duplicidade.
   - [ ] Retirada e aceite removem, na mesma transação, o bloqueio e as referências derivadas; recusa e expiração não alteram as referências; uma referência nunca é usada sem consultar o interesse canônico.
   - [ ] Candidatos são consultados por `Query` na partição da data UTC do horário da vaga, em ordem crescente, com `Limit = 100`; o caminho principal não usa `Scan`.
