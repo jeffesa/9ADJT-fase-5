@@ -1,10 +1,10 @@
 # BACKLOG — Vaga Certa SUS | Fase 5
 
-> Backlog executável do MVP backend-first do Hackaton-9ADJT. Este arquivo é a fonte única para implementação futura, documentação e sincronização do GitHub Project.
+> Backlog executável do MVP backend-first do Hackaton-9ADJT. Este arquivo é a fonte de verdade para a implementação futura e para a sincronização das issues e do GitHub Project 16.
 >
-> **Estado desta fase:** somente planejamento e sincronização documental. Não criar agora código, `pom.xml`, `run.sh`, workflow, template SAM, segredo, recurso AWS ou deploy. A implementação futura será um único serviço `vaga-service` em Java 17/Quarkus 3.8.4, com deploy AWS obrigatório em ambiente de demonstração.
+> **Limite desta fase:** somente planejamento e sincronização documental. Não criar agora código, `pom.xml`, Java, `run.sh`, workflow, template SAM, infraestrutura, segredo ou deploy. A execução futura será um único serviço `vaga-service`, Java 17, Quarkus 3.8.4, com deploy AWS demonstrável.
 >
-> **Repositório:** `jeffesa/9ADJT-fase-5` permanece público, com descrição adequada ao Vaga Certa SUS. O GitHub Project 16 permanece privado e usa Kanban. Dependências abaixo são texto deliberado, para tolerar mudanças de desenvolvimento sem transformar a especificação em uma lista rígida de versões.
+> **Repositório e projeto:** `jeffesa/9ADJT-fase-5` permanece público, o Project 16 permanece privado e `develop` é a branch de publicação. Dependências são texto deliberado, sem links rígidos entre issues.
 
 ## 1. Direção do produto
 
@@ -12,23 +12,23 @@
 
 O Vaga Certa SUS recupera uma vaga de atendimento já liberada por cancelamento, reagendamento ou ausência esperada. O operador registra a vaga, e pacientes que declararam previamente quando conseguem comparecer podem receber uma oferta específica. O sistema cruza somente unidade, serviço e horário; não cria agenda genérica e não decide prioridade clínica.
 
-A hipótese é: se uma unidade registrar uma vaga realmente liberada e puder cruzá-la com disponibilidades declaradas, parte dos horários que seriam perdidos poderá ser recuperada com menos contato manual e justificativa operacional para cada oferta. A demonstração usa dados fictícios. O impacto será medido por vagas recuperadas, sem afirmar resultado populacional não validado.
+A hipótese é que o registro de uma vaga realmente liberada, cruzado com disponibilidades declaradas, recupere parte dos horários que seriam perdidos e reduza contato manual. A demonstração usa dados fictícios. O impacto será medido por vagas recuperadas, sem afirmar resultado populacional não validado.
 
-### Atores e fluxo
+### Atores e primeiro fluxo
 
 - **Paciente:** declara e retira disponibilidade, consulta as próprias ofertas e aceita ou recusa uma oferta dentro do prazo.
-- **Operador da unidade:** registra a vaga liberada, inicia a próxima oferta da própria unidade, acompanha o resultado, reprocessa notificação pendente e consulta a métrica autorizada.
-- **Componentes técnicos:** API Gateway, Lambda, Quarkus, DynamoDB, CloudWatch e IAM não são personas nem entidades de negócio.
+- **Operador da unidade:** registra a vaga liberada, chama `offer-next` para a própria unidade, acompanha o resultado, reprocessa notificação pendente e consulta a métrica autorizada.
+- **Sistema:** seleciona o primeiro interesse compatível por `enteredAt`, cria oferta com validade, publica o evento e registra o resultado.
 
-O fluxo é explícito: registrar vaga; declarar disponibilidade; operador chamar `offer-next`; selecionar o primeiro compatível por `enteredAt`; criar oferta com `expiresAt`; publicar `OFFER_CREATED`; notificar; aceitar, recusar ou expirar; reofertar sem repetir paciente/interesse; registrar `recoveredAt` após aceite válido.
+O fluxo executável é: registrar vaga; declarar disponibilidade; operador chamar `offer-next`; selecionar o primeiro compatível por `enteredAt` e `interestId`; criar oferta com `expiresAt`; publicar `OFFER_CREATED`; notificar; aceitar, recusar ou expirar; reofertar sem repetir paciente/interesse; registrar `recoveredAt` após aceite válido.
 
-### Escopo autorizado
+### Escopo e não escopo
 
-Inclui vaga liberada, disponibilidade de uma a cinco janelas, compatibilidade explicável por unidade/serviço/intervalo, ordem de espera por `enteredAt`, uma oferta pendente por vaga, expiração, aceite, recusa, reoferta controlada, evento `OFFER_CREATED`, adapter demonstrativo de e-mail, métrica de vagas recuperadas, bearer token de demonstração, dados fictícios, API backend-first e deploy AWS demonstrável.
+Inclui uma API backend-first, um serviço `vaga-service`, uma a cinco janelas de disponibilidade, compatibilidade explicável por unidade/serviço/intervalo, oferta expirável, recusa, expiração, reoferta controlada, evento `OFFER_CREATED`, adapter demonstrativo de e-mail, métrica de vagas recuperadas, bearer token de demonstração, dados fictícios, Java 17/Quarkus, DynamoDB, Lambda, API Gateway, CloudWatch, IAM, CI/CD, Sonar/JaCoCo/Quality Gate, SAM, smoke tests, rollback, `run.sh` e documentação operacional.
 
-Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendação médica ou prioridade clínica; prontuário, sintomas, CPF, cartão SUS e demais dados clínicos; geolocalização, rotas e transporte; machine learning, pontuação opaca e otimização complexa; integração nacional, regulação ou agenda oficial; múltiplos canais; catálogo nacional; CRUD de consultas; scheduler recorrente; EventBridge, SQS, RabbitMQ, GraphQL, broker adicional ou múltiplas bases; endpoint de seed/reset; relatórios analíticos avançados; gestão financeira. Os módulos `receive-feedback`, `send-notification`, `generate-report` e `local-http` da fase 4 não serão copiados. SNS e SES são condicionais e nunca pré-requisitos do deploy principal.
+Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendação médica ou prioridade clínica; prontuário, sintomas, CPF, cartão SUS e dados clínicos; geolocalização, rotas e transporte; machine learning, pontuação opaca e otimização complexa; integração nacional, regulação ou agenda oficial; múltiplos canais; catálogo nacional; CRUD de consultas; scheduler recorrente; EventBridge, SQS, RabbitMQ, GraphQL, broker adicional ou múltiplas bases. Os módulos `receive-feedback`, `send-notification`, `generate-report` e `local-http` da fase 4 não serão copiados. SNS e SES são adapters condicionais e nunca pré-requisitos do núcleo, do build ou do deploy principal.
 
-### Regras de produto que não podem ser perdidas
+### Invariantes funcionais
 
 - `patientId`, `actorId` e `unitId` do operador vêm do principal autenticado, nunca do corpo.
 - Timestamps são `Instant` UTC e usam `Clock` injetável. Aceite só vale quando `now < expiresAt`; `now == expiresAt` materializa `EXPIRED`.
@@ -37,13 +37,13 @@ Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendaç
 - `SlotOffer`: `PENDING → ACCEPTED`, `DECLINED` ou `EXPIRED`; oferta encerrada nunca é reaberta.
 - O candidato é o primeiro compatível em `enteredAt`, com desempate por `interestId`; uma tentativa não repete paciente nem interesse para a mesma vaga.
 - Evento e notificação têm estados separados, idempotência por `eventId` e entrega ao menos uma vez explicitamente documentada.
-- A métrica é derivada: `vagasLiberadas`, `vagasRecuperadas` e taxa nula quando não houver denominador, com paginação de evidências.
+- A métrica deriva `vagasLiberadas`, `vagasRecuperadas` e taxa nula sem denominador, com paginação de evidências.
 
-## 2. Arquitetura e entrega futura
+## 2. Arquitetura futura
 
-A implementação terá um único módulo de negócio `vaga-service`, Java 17, Maven e Quarkus 3.8.4, em Clean Architecture (`infra → application → domain`). O domínio não terá anotações de framework. O caminho AWS principal é API Gateway → Lambda Quarkus → DynamoDB, com CloudWatch e IAM de menor privilégio. A referência operacional é a fase 4: Maven/JaCoCo/Sonar Quality Gate, SAM, OIDC, logs, métricas, alarmes, smoke, rollback, remoção protegida e menu `run.sh`, adaptados ao único serviço desta fase.
+A implementação terá um único módulo de negócio `vaga-service`, Java 17, Maven e Quarkus 3.8.4, em Clean Architecture (`infra → application → domain`). O domínio não terá anotações de framework. O caminho AWS é API Gateway → Lambda Quarkus → DynamoDB, com CloudWatch e IAM de menor privilégio. A referência concreta de desenvolvimento é a fase 4, adaptada ao único serviço: POM pai/filho, profiles, compilação, menu `run.sh`, testes, JaCoCo/Sonar Quality Gate, CI, SAM, OIDC, logs, métricas, alarmes, smoke, rollback, remoção protegida e documentação.
 
-A árvore futura mínima é:
+Árvore futura mínima:
 
 ```text
 pom.xml
@@ -64,327 +64,346 @@ docs/contracts/events.md
 docs/deploy/AWS_DEPLOY_GUIDE.md
 docs/qualidade/MONITORING_GUIDE.md
 docs/operation/
-docs/api-collection/
 ```
 
-A raiz terá um `pom.xml` pai e exatamente o filho `vaga-service`. Os comandos futuros de build/teste são `mvn -B clean verify`; empacotamento é `mvn -B package -DskipTests`, seguido de `sam build`; validação é `sam validate --lint`. O deploy ocorre apenas após autorização explícita, em stack dedicada de demonstração. Esta fase não executa nenhum desses comandos.
+## 3. Inventário executável
 
-## 3. Inventário ordenado e dependências
+Cada task contém título técnico, objetivo, contexto, artefatos com caminhos concretos, componentes/módulos, comandos de desenvolvimento/verificação, aceitação objetiva, dependências em texto, Definition of Done e o que desbloqueia.
 
-Cada tarefa abaixo é independente de decisões não registradas. Os campos **Objetivo**, **Contexto**, **Escopo**, **Artefatos**, **Comandos/verificação**, **Aceitação**, **Dependências**, **Definition of Done** e **Desbloqueia** são obrigatórios para a execução.
+### TASK-001 — Maven/Quarkus/Java 17 foundation
 
-### TASK-001 Product foundation
-
-- **Objetivo:** produzir a seção de produto, problema, atores, hipótese, impacto e limites do Vaga Certa SUS neste backlog e identificar as saídas posteriores de produto/documentação.
-- **Contexto:** o MVP recupera vaga liberada, não oferece agenda genérica. A fonte funcional é o PDF da fase e as decisões registradas neste documento.
-- **Escopo:** consolidar backend-first, responsabilidades de paciente/operador, métrica de vaga recuperada, escopo e não escopo. Não implementar código, frontend ou integração externa.
-- **Artefatos:** `docs/planejamento/BACKLOG.md`, incluindo seções 1 e 2 e referências aos futuros `docs/README.md`, `docs/API.md`, `docs/SECURITY.md` e pacote do hackathon.
-- **Comandos/verificação:** revisar `docs/Hackaton-9ADJT.pdf`; conferir no backlog o nome oficial, backend-only MVP, atores, hipótese, impacto e exclusões; executar `git diff --check` após a edição.
-- **Aceitação:** um programador entende o problema e o primeiro fluxo sem consultar a conversa; nenhuma afirmação promete impacto não medido; o PDF e o não escopo estão refletidos.
-- **Dependências:** nenhuma.
-- **Definition of Done:** produto, personas, hipótese, escopo, não escopo e saídas futuras estão escritos e revisados.
+- **Objetivo:** criar a base compilável de um único serviço Quarkus para que qualquer desenvolvedor consiga iniciar o projeto com Java 17.
+- **Contexto:** a primeira entrega deve seguir a fundação da fase 4, com POM pai, módulos explícitos, BOM e compilação real, sem começar por documentação de produto.
+- **Artefatos:** `pom.xml` raiz com `<modules><module>vaga-service</module></modules>`, `vaga-service/pom.xml`, `vaga-service/src/main/resources/application.properties`, `.gitignore` com `target/`, `.idea/`, `.DS_Store`, `.env` e `.aws/`.
+- **Componentes/módulos:** parent Maven; único módulo `vaga-service`; Quarkus BOM 3.8.4; Java 17; extensões REST JSON, OpenAPI, Bean Validation, Lambda e DynamoDB; profiles `dev`, `test` e `prod`. SNS/SES não entram como dependência obrigatória.
+- **Comandos/verificação:** `java -version`; `mvn -B clean compile`; `mvn -B -Ptest clean compile`; confirmar que o módulo filho é o único módulo e que os arquivos secretos são ignorados.
+- **Critérios de aceitação:** `mvn -B clean compile` termina com sucesso em JDK 17; os POMs gerenciam Quarkus 3.8.4 e Java 17; os três profiles existem; a extensão Lambda e DynamoDB estão declaradas; nenhum módulo da fase 4 foi criado.
+- **Dependências:** nenhuma; é a fundação técnica inicial.
+- **Definition of Done:** POM pai/filho, profiles, extensões, `.gitignore` e compilação verde estão revisados em uma árvore limpa.
 - **Desbloqueia:** TASK-002.
 
-### TASK-002 Contracts and rules
+### TASK-002 — Clean Architecture package structure and profiles
 
-- **Objetivo:** especificar contratos HTTP, envelope de erro, autenticação, estados, expiração, evento, notificação, persistência e métrica antes do código.
-- **Contexto:** handlers e adapters precisam de uma fonte testável para não mover regra de negócio para a borda.
-- **Escopo:** documentar ator, request, sucesso, erros, status, `Clock`/UTC, campos derivados do principal, cursor, limite de candidatos 100, semântica DynamoDB, `OFFER_CREATED`, `eventStatus` e `notificationStatus`.
-- **Artefatos:** `docs/API.md`, `docs/contracts/openapi.yaml` e `docs/contracts/events.md`, ou caminhos equivalentes explicitamente escolhidos e referenciados.
-- **Comandos/verificação:** validar YAML/OpenAPI com ferramenta escolhida; revisar cada endpoint para ator, request, sucesso, erros e status; testar exemplos de expiração, cursor e payload sem dados clínicos/tokens.
-- **Aceitação:** todos os endpoints têm contrato completo; `patientId`/`unitId` derivados não entram no corpo; `now == expiresAt` expira; evento e notificação são estados separados; métricas têm intervalo UTC e paginação.
-- **Dependências:** TASK-001.
-- **Definition of Done:** contratos versionados, exemplos seguros e regras de transição revisadas.
+- **Objetivo:** estabelecer a direção de dependências e a configuração executável do serviço antes das regras de negócio.
+- **Contexto:** o domínio precisa permanecer independente de Quarkus e AWS, enquanto a composição deve permitir trocar fake por DynamoDB.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/domain/`, `application/`, `infra/`, `vaga-service/src/test/java/com/fiap/vagacerta/`, `vaga-service/src/main/resources/application.properties`, `application-dev.properties`, `application-test.properties` e `application-prod.properties`.
+- **Componentes/módulos:** pacotes domain/application/infra; composition root; configuração de porta, tabela e logging por profile; teste de arquitetura ArchUnit ou equivalente.
+- **Comandos/verificação:** `mvn -B clean verify`; executar o teste arquitetural; verificar que `domain` não importa Quarkus, AWS ou HTTP e que cada profile pode ser carregado sem segredo.
+- **Critérios de aceitação:** a regra `infra → application → domain` é verificada automaticamente; o domínio compila sem framework; `dev`, `test` e `prod` têm propriedades distintas e seguras; nenhum adapter é usado pelo domínio.
+- **Dependências:** TASK-001, porque os POMs e o módulo precisam existir.
+- **Definition of Done:** árvore, composição, profiles e teste de direção passam em `mvn -B clean verify`.
 - **Desbloqueia:** TASK-003.
 
-### TASK-003 Quarkus foundation
+### TASK-003 — Domain entities, states, values, and invariants
 
-- **Objetivo:** criar a fundação técnica futura com Java 17, Quarkus 3.8.4 e um único módulo `vaga-service`.
-- **Contexto:** a fase 4 centraliza versões Maven, compilador, Surefire, JaCoCo e Sonar e executa `mvn -B clean verify`.
-- **Escopo:** criar `pom.xml` raiz, `vaga-service/pom.xml`, perfis `test/dev/demo`, `application.properties`, `.gitignore`, wrapper Maven opcional e a árvore Java/teste indicada. Não colocar `run.sh`, SAM ou deploy nesta tarefa.
-- **Artefatos:** `pom.xml`, `vaga-service/pom.xml`, `vaga-service/src/main/java/com/fiap/vagacerta/{domain,application,infra}`, `vaga-service/src/test/java/com/fiap/vagacerta/{domain,application,infra}`, `vaga-service/src/main/resources/application.properties`, `.gitignore` e wrapper opcional.
-- **Comandos/verificação:** com JDK 17, `mvn -B clean verify`; conferir a árvore e que o build não usa AWS.
-- **Aceitação:** um módulo Quarkus 3.8.4 compila em Java 17; perfis carregam; não existem módulos da fase 4 nem infraestrutura nesta tarefa.
+- **Objetivo:** implementar as entidades e invariantes que tornam a recuperação de vaga determinística e explicável.
+- **Contexto:** toda regra de estado deve ser testável sem HTTP, AWS ou anotações de framework.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/domain/slot/`, `interest/`, `offer/`, `shared/` e testes em `vaga-service/src/test/java/com/fiap/vagacerta/domain/`.
+- **Componentes/módulos:** `LiberatedSlot`, `WaitingInterest`, `SlotOffer`, value objects de unidade/serviço/janela, enums de estado, `Instant` UTC, `Clock` injetável e transições.
+- **Comandos/verificação:** `mvn -B -pl vaga-service -Dtest='*DomainTest' test`; testar janelas `[start,end)`, `now < expiresAt`, igualdade na fronteira, quantidade de janelas, duração e todas as transições legais/ilegais.
+- **Critérios de aceitação:** entidades rejeitam entrada inválida; oferta encerrada não reabre; `now == expiresAt` expira; o domínio não importa Quarkus/AWS; cada transição inválida gera erro testável.
 - **Dependências:** TASK-002.
-- **Definition of Done:** POMs e árvore mínima compilam, testes-base passam e artefatos de build são ignorados.
+- **Definition of Done:** modelo, invariantes e testes unitários de fronteira passam sem infraestrutura externa.
 - **Desbloqueia:** TASK-004.
 
-### TASK-004 Clean Architecture and ports
+### TASK-004 — Application ports and composition
 
-- **Objetivo:** definir direção de dependências, composição e portas do caso de uso.
-- **Contexto:** o domínio deve permanecer framework-free e os handlers não podem conter matching ou transações.
-- **Escopo:** criar interfaces para slots, interesses, ofertas, operações atômicas, `Clock`, `EventPublisher`, `NotificationSender` e autenticação; criar `Principal` interno.
-- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/domain`, `.../application`, `.../infra`, composição root e teste ArchUnit ou equivalente.
-- **Comandos/verificação:** executar teste de direção de dependência e `mvn -B clean verify`; inspecionar que `domain` não importa Quarkus/AWS.
-- **Aceitação:** somente `infra` depende de `application`, e `application` de `domain`; portas têm contratos explícitos; principal não expõe token ao domínio.
+- **Objetivo:** definir contratos de entrada e saída para executar os casos de uso sem acoplar regra a adapters.
+- **Contexto:** persistência, eventos, notificação e autenticação terão implementações fake e AWS; a aplicação deve depender de interfaces estáveis.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/application/port/in/`, `port/out/`, `application/Principal.java`, composition root em `infra/config/` e testes de contrato.
+- **Componentes/módulos:** input ports; gateways de slot/interesse/oferta/métrica; operação atômica; `Clock`; `EventPublisher`; `NotificationSender`; `AuthenticationPort`; principal autenticado sem token no domínio.
+- **Comandos/verificação:** `mvn -B clean verify`; executar testes de contrato da aplicação sem AWS/HTTP; inspecionar imports e registrar as interfaces públicas.
+- **Critérios de aceitação:** portas têm entradas, saídas e erros explícitos; `Principal` fornece `patientId`, `actorId` e `unitId` derivados; regras não aparecem em adapters; testes comprovam a direção de dependência.
 - **Dependências:** TASK-003.
-- **Definition of Done:** estrutura e teste arquitetural passam sem exceções não justificadas.
+- **Definition of Done:** portas, principal, composição e testes de contrato compilam e passam sem credenciais.
 - **Desbloqueia:** TASK-005.
 
-### TASK-005 Domain model
+### TASK-005 — Application use cases and matching orchestration
 
-- **Objetivo:** implementar entidades, valores, enums, validações e transições legais sem framework.
-- **Contexto:** `LiberatedSlot`, `WaitingInterest` e `SlotOffer` carregam as regras de recuperação e expiração.
-- **Escopo:** implementar janelas `[start,end)`, códigos, status, critérios de seleção, `Instant` UTC, `Clock` injetável e rejeição de transições ilegais.
-- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/domain/{slot,interest,offer,shared}` e testes correspondentes.
-- **Comandos/verificação:** executar testes unitários de campos válidos/inválidos, `now < expiresAt`, igualdade na fronteira e todas as transições.
-- **Aceitação:** domínio não conhece HTTP/AWS; invariantes de datas, quantidade/duração de janelas e estados são verificáveis; oferta encerrada não reabre.
+- **Objetivo:** implementar os casos de uso do fluxo completo sobre as portas definidas.
+- **Contexto:** a aplicação coordena regras de negócio, relógio e operações atômicas, mas não conhece HTTP nem detalhes do DynamoDB.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/application/usecase/`, `application/service/` e testes em `vaga-service/src/test/java/com/fiap/vagacerta/application/`.
+- **Componentes/módulos:** criar vaga; declarar disponibilidade; `offer-next`; aceitar, recusar e expirar oferta; reofertar; retirar interesse; métrica; ordem por `enteredAt`/`interestId`; limite 100; chamadas de evento e notificação.
+- **Comandos/verificação:** `mvn -B -Dtest='*UseCaseTest' test`; usar `Clock` determinístico; verificar candidato compatível/incompatível, ordem, fronteira de expiração, aceite e reoferta sem repetição.
+- **Critérios de aceitação:** cada caso de uso retorna resultado e erro explícitos; matching compara unidade/serviço/intervalo; uma vaga tem no máximo uma oferta pendente; a aplicação não importa AWS ou JAX-RS.
 - **Dependências:** TASK-004.
-- **Definition of Done:** entidades imutáveis ou controladamente mutáveis, validações cobertas e transições documentadas.
+- **Definition of Done:** casos de uso orquestram o primeiro fluxo e testes cobrem caminho feliz, rejeições e concorrência simulada.
 - **Desbloqueia:** TASK-006.
 
-### TASK-006 Application and in-memory MVP
+### TASK-006 — Fake persistence and deterministic local MVP
 
-- **Objetivo:** implementar casos de uso e fakes para demonstrar o fluxo inteiro sem AWS.
-- **Contexto:** o fake é a referência funcional antes da persistência física.
-- **Escopo:** criar vaga/interesse; `offer-next`; compatibilidade e ordem `enteredAt`; duplicidade; aceitar/recusar; expiração direta; reoferta sem repetição; retirada; limite de candidatos; métricas paginadas e idempotência.
-- **Artefatos:** `vaga-service/src/main/java/.../application`, `.../infra/fake` e testes de casos de uso.
-- **Comandos/verificação:** `mvn -B clean verify`; testes com `Clock` determinístico, oferta chamada exatamente em `expiresAt`, aceite atômico, no-op idempotente e totais paginados.
-- **Aceitação:** regras funcionam sem HTTP e sem AWS; concorrência não aceita duas vezes; `CANDIDATE_LIMIT_REACHED` respeita 100 referências lidas.
+- **Objetivo:** fornecer gateways em memória que executem o fluxo inteiro antes da persistência AWS.
+- **Contexto:** o fake é a referência funcional para comparar o adapter DynamoDB sem alterar comportamento.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/fake/`, `vaga-service/src/test/java/com/fiap/vagacerta/infra/fake/` e fixtures de teste.
+- **Componentes/módulos:** repositórios fake de vagas, interesses e ofertas; operação atômica; cursor; paginação; controle de duplicidade; armazenamento de eventos e notificações.
+- **Comandos/verificação:** `mvn -B clean verify`; executar o fluxo local com `Clock` fixo; testar concorrência, no-op idempotente, paginação, limite de 100 candidatos e reinício do processo.
+- **Critérios de aceitação:** criar/retirar/aceitar não deixa estados impossíveis; duas chamadas concorrentes não recuperam a mesma vaga; o fake suporta todo o fluxo da seção 1 sem AWS; paginação não perde nem duplica item.
 - **Dependências:** TASK-005.
-- **Definition of Done:** casos de uso e fakes reproduzem todos os cenários da seção 1 e têm testes determinísticos.
+- **Definition of Done:** fakes e testes determinísticos reproduzem o MVP local e documentam as diferenças esperadas para DynamoDB.
 - **Desbloqueia:** TASK-007.
 
-### TASK-007 Local HTTP API
+### TASK-007 — REST API, OpenAPI, validation, and error envelopes
 
-- **Objetivo:** expor as rotas `/v1` sobre adapters em memória.
-- **Contexto:** a demonstração local precisa ser executável por curl/Postman/Swagger antes do DynamoDB.
-- **Escopo:** handlers/resources, DTOs, mappers, `X-Request-Id`, envelope de erro e OpenAPI; handlers só convertem entrada, autenticação e resposta.
-- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/http`, recursos OpenAPI ou `docs/API.md`, e testes HTTP.
-- **Comandos/verificação:** executar testes Quarkus HTTP e o roteiro curl de sucesso/erro para toda rota.
-- **Aceitação:** cada rota do contrato funciona localmente; nenhuma lógica de matching está no handler; todos os erros têm envelope e `X-Request-Id`.
+- **Objetivo:** expor o fluxo em uma API REST versionada, validada e verificável por contrato.
+- **Contexto:** handlers devem traduzir HTTP para input ports, sem conter matching, transação ou regra de estado.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/http/`, DTOs/mappers/resources, `vaga-service/src/main/resources/META-INF/openapi.yaml`, `docs/API.md` e testes HTTP.
+- **Componentes/módulos:** endpoints `/v1/slots`, `/v1/interests`, `/v1/offers`, `offer-next`, métricas; OpenAPI; Bean Validation; `X-Request-Id`; envelope RFC 7807-style.
+- **Comandos/verificação:** `mvn -B -Dtest='*HttpTest' test`; validar o OpenAPI; executar exemplos `curl` de sucesso e de cada erro previsto.
+- **Critérios de aceitação:** toda rota documenta request, resposta e status; entrada inválida responde `400`; recurso ausente `404`; conflito responde `409`; erro contém `type`, `title`, `status`, `detail`, `instance` e request ID; não há lógica de matching no resource.
 - **Dependências:** TASK-006.
-- **Definition of Done:** API local completa sobre memória, documentação publicada e suíte HTTP verde.
+- **Definition of Done:** API local sobre fake, especificação OpenAPI, DTOs e testes HTTP verdes.
 - **Desbloqueia:** TASK-008.
 
-### TASK-008 Security
+### TASK-008 — Bearer authentication and actor authorization
 
-- **Objetivo:** proteger a API com bearer token configurável e autorização por ator, paciente e unidade.
-- **Contexto:** tokens são configuração de demonstração, não código nem dado de domínio.
-- **Escopo:** resolver principal, autenticação, ownership, ordem `401`/`403`/`404`/`409`, redaction de resposta/log e testes.
-- **Artefatos:** `vaga-service/src/main/java/.../infra/security`, limites de autorização na aplicação e configuração local segura.
-- **Comandos/verificação:** testar token ausente/inválido, ator errado, outro paciente e outra unidade; executar `mvn -B clean verify`.
-- **Aceitação:** campos derivados não podem ser falsificados; respostas e logs não expõem token, e-mail completo ou dado clínico.
+- **Objetivo:** impedir que um cliente falsifique identidade, paciente ou unidade e limitar cada operação ao ator autorizado.
+- **Contexto:** o token é configuração de demonstração; identidade e escopo devem nascer do principal autenticado.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/security/`, políticas em `application`, `docs/SECURITY.md` e testes de segurança.
+- **Componentes/módulos:** bearer resolver; `Principal`; ownership de paciente; escopo de operador por unidade; mapeamento `401/403/404/409`; redaction.
+- **Comandos/verificação:** `mvn -B -Dtest='*SecurityTest' test`; testar token ausente/inválido, paciente alheio, operador de outra unidade, recurso inexistente e conflito de oferta.
+- **Critérios de aceitação:** `patientId`, `actorId` e `unitId` enviados no corpo são ignorados ou rejeitados; a matriz de status é consistente; token, e-mail completo e dado clínico não aparecem em resposta/log; segredos vêm de configuração não versionada.
 - **Dependências:** TASK-007.
-- **Definition of Done:** autenticação e autorização cobertas por testes e documentadas.
+- **Definition of Done:** autenticação, autorização, redaction e matriz de erros estão implementados e testados.
 - **Desbloqueia:** TASK-009.
 
-### TASK-009 Fixtures and repeatable local data
+### TASK-009 — Local fixtures, seed, and reset procedure
 
-- **Objetivo:** preparar cenário local fictício, repetível e seguro.
-- **Contexto:** a demonstração não pode depender de seed/reset exposto nem de dados pessoais reais.
-- **Escopo:** configuração não versionada de principais `example.org`, exemplos versionados, script curl/Postman, expiração curta, falhas controláveis e instruções de reinício.
-- **Artefatos:** `docs/demo`, `docs/api-collection`, exemplo de configuração segura e script de preparação.
-- **Comandos/verificação:** executar o cenário roteirizado duas vezes após reiniciar o processo e comparar comportamento; verificar que não há endpoint seed/reset.
-- **Aceitação:** valores são fictícios; repetição tem resultado determinístico; segredo não é versionado; reset é somente reinício local.
+- **Objetivo:** tornar a demonstração local repetível com dados fictícios, sem criar endpoint de seed/reset.
+- **Contexto:** desenvolvedores precisam reproduzir o primeiro fluxo e limpar o ambiente sem dados reais ou segredos no repositório.
+- **Artefatos:** `docs/demo/fixtures.md`, `docs/api-collection/`, `scripts/local-scenario.sh` ou coleção equivalente, `docs/demo/reset.md` e exemplo de configuração sanitizado.
+- **Componentes/módulos:** fixtures `example.org`; roteiro de criar vaga/disponibilidade/oferta; expiração controlada; reinício do processo para reset; coleção curl/Postman.
+- **Comandos/verificação:** `bash scripts/local-scenario.sh`; executar o cenário duas vezes após reiniciar; verificar que não existe rota seed/reset e que `git grep` não encontra tokens reais.
+- **Critérios de aceitação:** somente valores fictícios são usados; a repetição produz resultados determinísticos; reset é documentado como reinício/limpeza local, não como endpoint; nenhum segredo é versionado.
 - **Dependências:** TASK-008.
-- **Definition of Done:** fixture, coleção e roteiro documentados com evidência segura.
+- **Definition of Done:** fixtures, coleção, script e reset reproduzível estão prontos para uso local.
 - **Desbloqueia:** TASK-010.
 
-### TASK-010 Event contract and local publication
+### TASK-010 — OFFER_CREATED event contract and publication
 
-- **Objetivo:** persistir e publicar `OFFER_CREATED` com ordem e payload seguros.
-- **Contexto:** o evento nasce depois da oferta persistida e usa um `eventId` único.
-- **Escopo:** publisher/consumer local, payload sem clínica/token/e-mail completo, `eventStatus`, duas tentativas de falha e retry do mesmo evento.
-- **Artefatos:** portas de evento em `application`, adapters em `infra/messaging` e `docs/contracts/events.md`.
-- **Comandos/verificação:** testar serialização, persistência antes da publicação, falha em duas tentativas e retry com o mesmo `eventId`.
-- **Aceitação:** não há publicação antes da oferta; reentrega não duplica; `eventStatus` não sobrescreve `notificationStatus`.
+- **Objetivo:** publicar um evento estável depois de persistir a oferta, com payload seguro e identificador idempotente.
+- **Contexto:** consumidores podem receber a mesma mensagem mais de uma vez; o estado do evento não pode ser confundido com o da notificação.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/application/event/`, `infra/messaging/`, `docs/contracts/events.md` e testes de serialização/publicação.
+- **Componentes/módulos:** `OFFER_CREATED`; `eventId`; `eventStatus`; publisher/consumer local; persistência antes da publicação; payload com offer/slot/patient reference mínimo.
+- **Comandos/verificação:** `mvn -B -Dtest='*EventTest' test`; simular falha antes/depois da publicação; reenviar o mesmo `eventId`; conferir ordem e schema.
+- **Critérios de aceitação:** não há evento para oferta não persistida; payload não contém token, clínica ou e-mail completo; reentrega do mesmo `eventId` não cria segundo efeito; `eventStatus` e `notificationStatus` são campos separados.
 - **Dependências:** TASK-009.
-- **Definition of Done:** evento local idempotente, payload revisado e testes de falha verdes.
+- **Definition of Done:** contrato versionado, publisher local e testes de ordem/reentrega passam.
 - **Desbloqueia:** TASK-011.
 
-### TASK-011 Notification adapter
+### TASK-011 — Conditional notification adapter
 
-- **Objetivo:** implementar o adapter demonstrativo de e-mail/mensagem a partir do evento local.
-- **Contexto:** a notificação é posterior à publicação e não pode bloquear o núcleo por ausência de SES/SNS.
-- **Escopo:** `NotificationSender`, conteúdo seguro, deduplicação por `eventId`, falha temporária/permanente e adapters SES/SNS apenas condicionais.
-- **Artefatos:** `vaga-service/src/main/java/.../infra/messaging`, configuração condicional e documentação do canal.
-- **Comandos/verificação:** testar que notificação começa somente após `PUBLISHED`, que não lê DynamoDB sem necessidade e que falhas são classificadas.
-- **Aceitação:** adapter demonstrativo funciona sem AWS; SES/SNS não são dependência de build/deploy; mensagem não contém dado clínico.
+- **Objetivo:** enviar a notificação demonstrativa após publicação sem tornar SNS/SES requisito do núcleo.
+- **Contexto:** a decisão funcional preserva um adapter demonstrativo e mantém SNS/SES condicionais, isolados e substituíveis.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/notification/`, configuração condicional em `application-*.properties`, `docs/contracts/notifications.md` e testes.
+- **Componentes/módulos:** `NotificationSender`; sender demonstrativo local; adapters opcionais SES/SNS; template seguro; classificação de falha.
+- **Comandos/verificação:** `mvn -B clean verify`; executar sem credenciais AWS; testar que o sender inicia somente em `PUBLISHED`, não duplica por `eventId` e classifica falha temporária/permanente.
+- **Critérios de aceitação:** build e deploy principal funcionam sem SES/SNS; mensagem contém somente dados necessários e fictícios; falha de notificação não desfaz oferta; adapters opcionais ficam claramente separados.
 - **Dependências:** TASK-010.
-- **Definition of Done:** sender e adapters condicionais têm testes e limites documentados.
+- **Definition of Done:** sender demonstrativo e configuração condicional têm testes e documentação de limites.
 - **Desbloqueia:** TASK-012.
 
-### TASK-012 Retry and idempotency
+### TASK-012 — Retry, idempotency, and delivery states
 
-- **Objetivo:** retomar publicação/notificação do primeiro estágio incompleto com limites e estados separados.
-- **Contexto:** o MVP assume entrega ao menos uma vez e precisa tornar a limitação operacional explícita.
-- **Escopo:** retry máximo de duas tentativas por estágio, `FAILED`, `RETRY_REQUIRED`, `OFFER_NOT_PENDING`, `NOTIFICATION_NOT_RETRYABLE`, chamadas concorrentes e no-op concluído.
-- **Artefatos:** casos de uso de retry, atualizações condicionais, logs seguros e `docs/contracts/events.md`.
-- **Comandos/verificação:** testar evento/notificação duplicados, falha temporária/permanente, oferta encerrada, retry concorrente e retry já concluído.
-- **Aceitação:** estágio concluído nunca é repetido; oferta permanece válida em falha; a limitação entre envio e gravação de `SENT` está documentada.
+- **Objetivo:** tornar reprocessamento seguro quando eventos ou notificações falharem ou forem entregues repetidamente.
+- **Contexto:** a entrega é ao menos uma vez e possui janela entre envio e gravação de `SENT`; estados separados permitem diagnóstico.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/application/retry/`, atualizações condicionais nos adapters, `docs/contracts/events.md` e matriz de estados em `docs/operation/`.
+- **Componentes/módulos:** retry de evento e notificação; máximo de duas tentativas; `PENDING`, `PUBLISHED`, `SENT`, `RETRY_REQUIRED`, `FAILED`; idempotência por `eventId`.
+- **Comandos/verificação:** `mvn -B -Dtest='*RetryTest' test`; simular falha temporária/permanente, duplicidade, corrida, oferta encerrada e retry já concluído.
+- **Critérios de aceitação:** estágio concluído nunca é repetido; oferta permanece válida quando notificação falha; tentativa excedente termina em estado terminal; a limitação entre envio e `SENT` está testada e descrita.
 - **Dependências:** TASK-011.
-- **Definition of Done:** matriz de estados e testes de idempotência passam.
+- **Definition of Done:** matriz, limites, logs seguros e testes de concorrência/idempotência passam.
 - **Desbloqueia:** TASK-013.
 
-### TASK-013 DynamoDB persistence
+### TASK-013 — DynamoDB model, indexes, pagination, and transactions
 
-- **Objetivo:** trocar o fake por persistência DynamoDB sem alterar o comportamento funcional.
-- **Contexto:** a disponibilidade é declarada antes da vaga e exige projeção por data; a Query precisa preservar `enteredAt`.
-- **Escopo:** registros canônicos, projeção `AVAIL#{unitId}#{serviceCode}#{yyyy-MM-dd}`, bloqueio de duplicidade, GSI/query, transações/condições, limite 100, métricas paginadas e mapeamentos.
-- **Artefatos:** `vaga-service/src/main/java/.../infra/persistence`, suporte de persistência do futuro `infra/template.yaml` e testes de contrato.
-- **Comandos/verificação:** testar mapper, transações, limpeza de projeção, corrida de expiração/aceite e equivalência fake/Dynamo; confirmar Query sem Scan na rota principal.
-- **Aceitação:** criação/retirada/aceite usam condições/transações; Query lê no máximo 100 referências por tentativa; nenhuma tabela de outros serviços é criada.
-- **Dependências:** TASK-012 e TASK-006.
-- **Definition of Done:** adapter, projeção, índices e testes reproduzem o fake e impedem duplicidade/race.
+- **Objetivo:** substituir o fake por DynamoDB sem mudar regras, contratos ou resultados do MVP.
+- **Contexto:** a busca de candidatos precisa de projeção por disponibilidade, ordenação por `enteredAt` e proteção contra corridas.
+- **Artefatos:** `vaga-service/src/main/java/com/fiap/vagacerta/infra/persistence/dynamodb/`, mappers/records, `infra/template.yaml` (tabela futura), documentação em `docs/architecture/DYNAMODB.md` e testes de contrato.
+- **Componentes/módulos:** tabela dedicada; item canônico; projeção `AVAIL#{unitId}#{serviceCode}#{yyyy-MM-dd}`; GSI; `Query` com cursor; `ConditionExpression`; `TransactWriteItems`; limite de 100.
+- **Comandos/verificação:** `mvn -B -Dtest='*Dynamo*Test' test`; validar mappers, condições/transações, projeção, paginação, corrida aceite/expiração e equivalência fake/Dynamo; confirmar que matching não usa `Scan`.
+- **Critérios de aceitação:** criação/retirada/aceite protegem unicidade e estado com condições/transações; a rota lê no máximo 100 referências por tentativa; cursor não perde item; índice e chave suportam a ordem; nenhuma tabela de outro serviço é criada.
+- **Dependências:** TASK-012 e TASK-006; o fake continua referência de comportamento.
+- **Definition of Done:** adapter, modelo, índices, paginação, transações e testes de corrida reproduzem o contrato.
 - **Desbloqueia:** TASK-014.
 
-### TASK-014 Local and application tests
+### TASK-014 — Unit and application test suite
 
-- **Objetivo:** consolidar a suíte sem credenciais AWS.
-- **Contexto:** domínio, aplicação, persistência, eventos e autorização precisam de testes independentes do ambiente.
-- **Escopo:** JUnit 5, Mockito/fakes, contratos de persistência, concorrência, métricas, eventos/notificação e autorização.
-- **Artefatos:** `vaga-service/src/test/java` e recursos de teste.
-- **Comandos/verificação:** `mvn -B clean verify`; verificar relatório JaCoCo XML/HTML e registrar cobertura sem excluir código de negócio silenciosamente.
-- **Aceitação:** suíte reproduz regras e erros objetivos, não usa credenciais; JaCoCo é gerado para pai/módulo conforme configuração.
+- **Objetivo:** consolidar a suíte automatizada das regras e casos de uso sem credenciais AWS.
+- **Contexto:** testes de domínio, aplicação, fakes, eventos, autorização e métricas precisam falhar de forma determinística antes da integração real.
+- **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/domain/`, `application/`, `infra/fake/`, fixtures e configuração de testes.
+- **Componentes/módulos:** JUnit 5; mocks/fakes; `Clock` fixo; transições; matching; autorização; métricas; retry/idempotência; persistência em memória.
+- **Comandos/verificação:** `mvn -B clean verify`; executar sem `AWS_ACCESS_KEY_ID`/credenciais; inspecionar relatório JaCoCo XML/HTML e lista de testes.
+- **Critérios de aceitação:** toda transição e caso de uso do primeiro fluxo tem teste; fronteira `now == expiresAt`, ordem e duplicidade são cobertas; testes não acessam AWS; JaCoCo gera XML e HTML sem excluir silenciosamente código de negócio.
 - **Dependências:** TASK-013.
-- **Definition of Done:** testes verdes, cobertura publicada e lacunas explicitamente registradas.
+- **Definition of Done:** suíte verde, cobertura publicada localmente e lacunas registradas com teste pendente concreto.
 - **Desbloqueia:** TASK-015.
 
-### TASK-015 API, security and contract tests
+### TASK-015 — DynamoDB-compatible persistence integration tests
 
-- **Objetivo:** validar por HTTP o contrato completo e as fronteiras de segurança.
-- **Contexto:** testes unitários não comprovam serialização, status e redaction reais.
-- **Escopo:** Quarkus HTTP para todas as rotas, OpenAPI/erro/evento, validação, principal derivado, idempotência, cursor, limite, fronteira de expiração e redaction.
-- **Artefatos:** testes em `vaga-service/src/test/java/.../infra/http` e fixtures de contrato.
-- **Comandos/verificação:** executar suíte HTTP/curl completa e `mvn -B clean verify`.
-- **Aceitação:** sucesso e falha têm status/envelope corretos; `401`/`403` obedecem a ordem; nenhum retorno é `501`.
-- **Dependências:** TASK-014.
-- **Definition of Done:** contrato, segurança e serialização aprovados em testes automatizados.
+- **Objetivo:** provar o comportamento do adapter DynamoDB em um ambiente local compatível antes da AWS.
+- **Contexto:** testes unitários não comprovam `Query`, condições, transações e projeções físicas.
+- **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/infra/persistence/integration/`, `docker-compose.test.yml` ou configuração compatível, `docs/testing/PERSISTENCE_TESTS.md`.
+- **Componentes/módulos:** DynamoDB Local/LocalStack aprovado; criação de tabela e GSI; fixtures; limpeza por teste; comparação com fake.
+- **Comandos/verificação:** `docker compose -f docker-compose.test.yml up -d`; `mvn -B -Pintegration verify`; `docker compose -f docker-compose.test.yml down`.
+- **Critérios de aceitação:** testes verificam condição, `TransactWriteItems`, projeção, cursor, limite 100 e corrida; setup não usa AWS real; fake e adapter retornam os mesmos resultados nos cenários cobertos; limpeza é repetível.
+- **Dependências:** TASK-013 e TASK-014.
+- **Definition of Done:** integração local automatizada, documentada e verde, com ambiente encerrado ao fim.
 - **Desbloqueia:** TASK-016.
 
-### TASK-016 Local smoke/demo
+### TASK-016 — HTTP contract and security tests
 
-- **Objetivo:** executar o cenário end-to-end fictício antes da AWS.
-- **Contexto:** a prova backend-first deve ser reprodutível e demonstrar a hipótese sem frontend.
-- **Escopo:** criar vaga; disponibilidades compatível/incompatível; oferta; recusa/expiração; reoferta; aceite; retry; métrica; `401` e `403`; reinício.
-- **Artefatos:** script/roteiro local em `scripts` ou `docs/demo`, evidência segura e comandos exatos.
-- **Comandos/verificação:** iniciar aplicação conforme documentação, executar o cenário completo duas vezes e verificar reinicialização e ausência de `501`.
-- **Aceitação:** oferta é explicável, expirada no limite, reoferta não repete, aceite recupera a vaga e métrica conta uma vez.
+- **Objetivo:** validar pela fronteira HTTP o contrato, a segurança e a serialização reais.
+- **Contexto:** testes de aplicação não detectam erro de DTO, status, OpenAPI, cursor ou redaction.
+- **Artefatos:** `vaga-service/src/test/java/com/fiap/vagacerta/infra/http/`, fixtures OpenAPI, `docs/testing/HTTP_CONTRACT_TESTS.md`.
+- **Componentes/módulos:** Quarkus test client; request/response JSON; Bean Validation; principal derivado; envelopes; cursor/limite; expiração; autorização.
+- **Comandos/verificação:** `mvn -B -Dtest='*ContractTest,*HttpSecurityTest' test`; validar OpenAPI contra as rotas; executar a matriz `401/403/404/409`.
+- **Critérios de aceitação:** todos os endpoints têm sucesso e falhas verificadas; nenhum retorno inesperado é `501`; campos de identidade do corpo não alteram o principal; cursor, limite e redaction são testados; status e envelope coincidem com OpenAPI.
 - **Dependências:** TASK-015.
-- **Definition of Done:** smoke local reproduzível, sem dados reais, com evidência versionável segura.
+- **Definition of Done:** contrato HTTP, segurança e serialização aprovados por testes automatizados.
 - **Desbloqueia:** TASK-017.
 
-### TASK-017 SAM infrastructure
+### TASK-017 — Local end-to-end smoke flow
 
-- **Objetivo:** definir a infraestrutura mínima de um único serviço Quarkus Lambda.
-- **Contexto:** AWS é caminho obrigatório após a demonstração local, mas esta tarefa não cria os módulos da fase 4.
-- **Escopo:** API Gateway, uma Lambda, DynamoDB dedicada, IAM de menor privilégio, parâmetros, outputs e nomes seguros.
-- **Artefatos:** `infra/template.yaml` e `infra/samconfig.toml`.
-- **Comandos/verificação:** `mvn -B package -DskipTests`; `sam build`; `sam validate --lint`; conferir que não há `receive-feedback`, `send-notification`, `generate-report`, `local-http`, EventBridge, SQS, RabbitMQ, GraphQL ou segundo serviço.
-- **Aceitação:** template valida e empacota; permissões são mínimas; SNS/SES são opcionais; tabela é dedicada e parametrizada.
-- **Dependências:** TASK-016 e TASK-014.
-- **Definition of Done:** SAM reproduz o serviço e os outputs necessários sem deploy nesta tarefa.
+- **Objetivo:** comprovar duas execuções repetíveis do fluxo completo local antes da infraestrutura AWS.
+- **Contexto:** o MVP backend-first precisa demonstrar recuperação explicável sem frontend e sem dados reais.
+- **Artefatos:** `scripts/local-smoke-test.sh`, `docs/demo/LOCAL_SMOKE.md` e diretório de evidências sanitizadas.
+- **Componentes/módulos:** aplicação Quarkus local; fixture; curl; reinício; create-slot, declare-availability, offer-next, decline/expire, reoffer, accept, retry e metric.
+- **Comandos/verificação:** `./scripts/local-smoke-test.sh`; executar duas vezes com reinício entre execuções; verificar também token ausente, ator proibido, status inesperado e ausência de `501`.
+- **Critérios de aceitação:** a oferta registra unidade/serviço/janela e candidato explicável; recusa/expiração permite reoferta sem repetição; aceite registra recuperação uma vez; retry é idempotente; métrica é consistente; script falha em status inesperado.
+- **Dependências:** TASK-016.
+- **Definition of Done:** smoke local reproduzível, sem dados reais, com entradas, saídas e evidência segura documentadas.
 - **Desbloqueia:** TASK-018.
 
-### TASK-018 Observability and operational telemetry
+### TASK-018 — JaCoCo, Sonar, and blocking Quality Gate
 
-- **Objetivo:** tornar operação e troubleshooting observáveis sem vazar dados.
-- **Contexto:** a profundidade operacional da fase 4 inclui CloudWatch, retenção, métricas, alarmes e guia de interpretação.
-- **Escopo:** log groups/retention, request/event/offer IDs, métricas úteis de Lambda/API/oferta, alarmes justificados, redaction e limitações.
-- **Artefatos:** `docs/qualidade/MONITORING_GUIDE.md`, recursos de log/métrica no template e instrumentação do serviço.
-- **Comandos/verificação:** revisar logs sem token, e-mail completo ou clínica; validar no template retenção e recursos de métrica; executar testes de logging.
-- **Aceitação:** cada ocorrência pode ser correlacionada sem segredo; alarmes têm limiar/interpretação; limitações de métricas e entrega ao menos uma vez estão escritas.
-- **Dependências:** TASK-017.
-- **Definition of Done:** guia, redaction, retenção e métricas testados e prontos para operação.
+- **Objetivo:** bloquear a publicação quando testes ou qualidade mínima não forem atendidos.
+- **Contexto:** cobertura e Sonar são parte do conceito de publicação e devem seguir o padrão concreto da fase 4.
+- **Artefatos:** configuração JaCoCo no `pom.xml`, `sonar-project.properties`, `docs/qualidade/QUALITY_GATE.md` e relatórios XML/HTML em `target/site/jacoco/`.
+- **Componentes/módulos:** JaCoCo aggregation/report; threshold explícito para linhas/branches; Sonar project; scanner; verificação de Quality Gate; exclusões somente justificadas e fora do domínio.
+- **Comandos/verificação:** `mvn -B clean verify`; `mvn -B sonar:sonar -Dsonar.qualitygate.wait=true` em ambiente autorizado; inspecionar XML/HTML e forçar uma falha de threshold em teste de configuração.
+- **Critérios de aceitação:** build falha abaixo do threshold; relatório XML e HTML são gerados; Sonar espera o gate e retorna falha quando o gate falha; nenhum código de negócio é omitido silenciosamente; tokens vêm de secret.
+- **Dependências:** TASK-014, TASK-015 e TASK-016.
+- **Definition of Done:** JaCoCo, Sonar, threshold e gate bloqueante estão configurados e demonstrados em execução autorizada.
 - **Desbloqueia:** TASK-019.
 
-### TASK-019 CI, JaCoCo, Sonar and Quality Gate
+### TASK-019 — GitHub Actions CI for build, tests, coverage, and Sonar
 
-- **Objetivo:** automatizar qualidade e publicação de evidências sem deploy no job de validação.
-- **Contexto:** a fase 4 usa Maven, JaCoCo XML/HTML, Sonar e Quality Gate bloqueante, com Java 17 e cache.
-- **Escopo:** workflow(s), branches/PRs necessários, `sonar-project.properties`, cobertura pai/módulo, cache Maven, análise Sonar, espera do Quality Gate, artefatos e configuração somente por secrets.
-- **Artefatos:** `.github/workflows/ci-cd.yml` ou workflows separados, `sonar-project.properties` e configuração Maven de JaCoCo.
-- **Comandos/verificação:** `mvn -B clean verify`; validar workflow e execução; confirmar que CI não usa chaves AWS estáticas e não faz deploy.
-- **Aceitação:** build Java 17, testes, cobertura e Sonar são executados; Quality Gate falho bloqueia; secrets não aparecem em texto.
-- **Dependências:** TASK-018 e TASK-014.
-- **Definition of Done:** pipeline de qualidade verde com evidências e gate bloqueante.
+- **Objetivo:** executar automaticamente build, testes, cobertura e Quality Gate em push e pull request.
+- **Contexto:** CI valida a aplicação; publicação AWS será um job posterior, separado e autorizado.
+- **Artefatos:** `.github/workflows/ci-cd.yml`, configuração Maven/Sonar, `docs/ci/CI_GUIDE.md` e artefatos de cobertura.
+- **Componentes/módulos:** runner Java 17; cache Maven; `mvn -B clean verify`; JaCoCo; Sonar; espera do gate; upload de relatórios; permissões mínimas.
+- **Comandos/verificação:** `actionlint .github/workflows/ci-cd.yml`; `mvn -B clean verify`; validar execução em push/PR e que o job de validação não possui `sam deploy` ou chaves AWS estáticas.
+- **Critérios de aceitação:** push e PR executam Java 17, testes, cobertura e Sonar; falha no Quality Gate falha o workflow; cache e evidências aparecem; secrets não ficam no YAML; deploy não ocorre no job de validação.
+- **Dependências:** TASK-018.
+- **Definition of Done:** CI reproduzível, com permissões e evidências revisadas, e bloqueia código sem qualidade.
 - **Desbloqueia:** TASK-020.
 
-### TASK-020 CD and mandatory AWS deploy
+### TASK-020 — SAM/CloudFormation Lambda, API Gateway, DynamoDB, IAM, and CloudWatch
 
-- **Objetivo:** publicar o serviço em stack dedicada de demonstração com caminho controlado.
-- **Contexto:** deploy é requisito do projeto, mas SNS/SES não podem bloquear o núcleo.
-- **Escopo:** job de deploy com GitHub Environment, `id-token: write`, OIDC, subject explícito na trust policy, `mvn package`, `sam build`, `sam deploy`, parâmetros, outputs, concorrência e falha tratada.
-- **Artefatos:** job/workflow de deploy, trust policy documentada, `docs/deploy/AWS_DEPLOY_GUIDE.md` e configuração SAM.
-- **Comandos/verificação:** seguir caminho documentado em ambiente autorizado; conferir outputs e rollback; não usar credenciais estáticas nem produção.
-- **Aceitação:** somente branch/ambiente autorizado publica; OIDC e menor privilégio estão configurados; falha impede falsa conclusão; stack é dedicada.
-- **Dependências:** TASK-019 e TASK-017.
-- **Definition of Done:** deploy demonstrável, reproduzível e auditável com rollback documentado.
+- **Objetivo:** declarar a infraestrutura AWS mínima e de menor privilégio para um único serviço.
+- **Contexto:** deploy AWS é obrigatório, mas a infraestrutura não deve copiar funções ou módulos da fase 4.
+- **Artefatos:** `infra/template.yaml`, `infra/samconfig.toml`, `docs/deploy/STACK_RESOURCES.md` e policy inline da função.
+- **Componentes/módulos:** uma Lambda Quarkus; API Gateway; uma tabela DynamoDB e índices; IAM mínimo para tabela/logs; parâmetros/outputs; log group CloudWatch; SNS/SES somente opcionais.
+- **Comandos/verificação:** `mvn -B package -DskipTests`; `sam build`; `sam validate --lint`; inspecionar recursos e negar qualquer `receive-feedback`, `send-notification`, `generate-report`, `local-http`, broker adicional ou segunda tabela.
+- **Critérios de aceitação:** template valida e empacota; Lambda/API/tabela/log group têm nomes e parâmetros dedicados; policy não concede `*` desnecessário; outputs incluem URL e tabela; nenhum recurso proibido é declarado.
+- **Dependências:** TASK-019 e TASK-013.
+- **Definition of Done:** SAM reproduz o único serviço e os recursos mínimos, sem deploy nesta task.
 - **Desbloqueia:** TASK-021.
 
-### TASK-021 run.sh operational menu
+### TASK-021 — CloudWatch logs, metrics, alarms, and redaction
 
-- **Objetivo:** implementar menu colorido inspirado na fase 4 e comandos diretos para todo o ciclo.
-- **Contexto:** o operador precisa de uma entrada consistente para dependências, build, teste, local, SAM e AWS.
-- **Escopo:** `deps`, `build`, `tests`, `coverage`, `local-up`, `local-check`, `checks`, `sam-validate`, `package`, `deploy`, `smoke`, `logs`, `rollback` e `remove` protegido. Detectar JDK 17, Maven, AWS CLI, SAM, curl e gh quando aplicável; nunca matar processos não pertencentes ao projeto.
-- **Artefatos:** `run.sh`, atualizações no `README.md` e scripts auxiliares justificados.
-- **Comandos/verificação:** `./run.sh help`; executar cada comando não destrutivo; testar recusa de remove/rollback sem confirmação explícita e escopo de stack.
-- **Aceitação:** menu interativo e comandos diretos funcionam; deploy exige autorização; remoção nunca é silenciosa nem atinge stack fora do escopo.
+- **Objetivo:** permitir troubleshooting e operação por sinais úteis sem vazar dados sensíveis.
+- **Contexto:** observabilidade deve cobrir HTTP, Lambda e negócio, com retenção e alarmes interpretáveis.
+- **Artefatos:** instrumentação em `vaga-service/src/main/java/com/fiap/vagacerta/infra/observability/`, recursos no `infra/template.yaml`, `docs/qualidade/MONITORING_GUIDE.md` e testes de logging.
+- **Componentes/módulos:** correlation/request/event/offer IDs; log group e retenção; métricas de latência/erro/oferta/recuperação/retry; alarmes; redaction de token, e-mail completo e clínica.
+- **Comandos/verificação:** `mvn -B -Dtest='*ObservabilityTest' test`; `sam validate --lint`; revisar amostras de log e limiares; conferir que cada alarme tem ação e interpretação documentadas.
+- **Critérios de aceitação:** uma ocorrência pode ser correlacionada; retenção está definida; métricas têm unidade e dimensão; limiares são justificados; logs não contêm token, e-mail completo, CPF, clínica ou conteúdo de notificação.
 - **Dependências:** TASK-020.
-- **Definition of Done:** menu, detecção, proteção e documentação passam em ambiente limpo.
+- **Definition of Done:** logging, métricas, alarmes, redaction, retenção e guia operacional são testados.
 - **Desbloqueia:** TASK-022.
 
-### TASK-022 AWS smoke tests and evidence
+### TASK-022 — Controlled CD/deploy with OIDC and environments
 
-- **Objetivo:** verificar o endpoint API Gateway e o fluxo de negócio em uma stack dedicada.
-- **Contexto:** smoke AWS deve consumir outputs e falhar em status inesperado, sem produção ou dados pessoais.
-- **Escopo:** chamadas não autenticadas/autenticadas, fluxo de vaga/interesse/oferta/aceite, métricas, captura de build/testes e diagnóstico de stack.
-- **Artefatos:** `scripts/smoke-test.sh` ou equivalente e instruções em `docs/deploy/AWS_DEPLOY_GUIDE.md`.
-- **Comandos/verificação:** executar com outputs da stack dedicada; validar códigos esperados, falhar em qualquer código inesperado e guardar somente evidência segura.
-- **Aceitação:** smoke cobre comportamento e segurança; não depende de SNS/SES; não usa produção ou dados reais; rollback fica acionável após falha.
-- **Dependências:** TASK-021 e TASK-020.
-- **Definition of Done:** smoke AWS repetível, com entradas/saídas e evidências documentadas.
+- **Objetivo:** publicar a stack de demonstração por CI/CD autorizado e sem chaves AWS estáticas.
+- **Contexto:** o deploy precisa ser auditável, limitado a branch/ambiente e reversível quando falhar.
+- **Artefatos:** job de deploy em `.github/workflows/ci-cd.yml`, trust policy documentada em `docs/deploy/OIDC_TRUST_POLICY.md`, `docs/deploy/AWS_DEPLOY_GUIDE.md` e `infra/samconfig.toml`.
+- **Componentes/módulos:** GitHub Environment; `id-token: write`; trust por repositório/branch/ambiente; role de menor privilégio; `mvn package`; `sam build`; `sam deploy`; outputs/concurrency.
+- **Comandos/verificação:** validar YAML; em ambiente autorizado executar `mvn -B package -DskipTests`, `sam build` e `sam deploy --config-env demo`; conferir stack/output e falha tratada.
+- **Critérios de aceitação:** somente branch/ambiente autorizado publica; OIDC subject é explícito; não há `AWS_ACCESS_KEY_ID` estático; concorrência evita deploy simultâneo; falha não é reportada como sucesso; stack é dedicada e parametrizada.
+- **Dependências:** TASK-019, TASK-020 e TASK-021.
+- **Definition of Done:** caminho CD autorizado, reproduzível, auditável e com rollback documentado está pronto.
 - **Desbloqueia:** TASK-023.
 
-### TASK-023 Documentation and hackathon artifacts
+### TASK-023 — run.sh menu and direct operational commands
 
-- **Objetivo:** produzir o pacote público necessário para uso, avaliação e apresentação.
-- **Contexto:** o PDF exige documentação, relatório, pitch e vídeos além do código executável.
-- **Escopo:** README raiz, índice docs, API, segurança, deploy, monitoramento, guia local/demo, coleção, relatório, pitch/MVP runbooks e pacote de link público read-only em `.txt`/link do Drive.
-- **Artefatos:** `README.md`, `docs/README.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/deploy/AWS_DEPLOY_GUIDE.md`, `docs/qualidade/MONITORING_GUIDE.md`, `docs/operation/`, `docs/api-collection/` e arquivo de links exigido pelo PDF.
-- **Comandos/verificação:** conferir os sete capítulos do relatório, dois vídeos de até 8 minutos, links públicos read-only, instruções de API/deploy/run.sh/rollback, SNS/SES condicional e não escopo.
-- **Aceitação:** uma pessoa externa consegue rodar a demonstração e entender limitações; nenhuma documentação promete integração, clínica, ML ou impacto não comprovado.
-- **Dependências:** TASK-022 e TASK-001.
-- **Definition of Done:** pacote completo, links testados e artefatos sem segredo/dado real.
+- **Objetivo:** fornecer a entrada operacional da fase 4 adaptada ao único serviço e aos ciclos local/AWS.
+- **Contexto:** desenvolvedor e operador precisam de menu interativo e comandos diretos, sem scripts destrutivos silenciosos.
+- **Artefatos:** `run.sh`, `docs/operation/RUN_COMMANDS.md` e scripts auxiliares somente se necessários.
+- **Componentes/módulos:** detecção de Java 17, Maven, AWS CLI, SAM, curl e gh; comandos `deps`, `build`, `tests`, `coverage`, `local-up`, `local-check`, `checks`, `sam-validate`, `package`, `deploy`, `smoke`, `logs`, `rollback` e `destroy` protegido.
+- **Comandos/verificação:** `shellcheck run.sh`; `./run.sh help`; executar comandos não destrutivos; testar recusa de destroy/rollback sem confirmação e stack explicitamente confirmada.
+- **Critérios de aceitação:** menu e chamadas diretas têm saídas e códigos de erro; Java 17 é detectado; deploy exige autorização; o script não mata processos não pertencentes ao projeto, não remove stack sem confirmação e não aceita stack fora do ambiente configurado.
+- **Dependências:** TASK-022.
+- **Definition of Done:** menu, detecção, comandos, proteção e documentação funcionam em ambiente limpo.
 - **Desbloqueia:** TASK-024.
 
-### TASK-024 Operations and Kanban/release readiness
+### TASK-024 — AWS post-deploy smoke tests
 
-- **Objetivo:** fechar governança, operação e auditoria independente do MVP.
-- **Contexto:** o produto precisa sobreviver à passagem de desenvolvimento para publicação controlada.
-- **Escopo:** política de branch/PR/commit; transições do Project; labels; milestones; mapa de prioridade/tamanho; checklist de release; evidência de build/deploy; CloudWatch/logs; rollback/remoção; auditoria final.
-- **Artefatos:** `docs/operation/RELEASE_CHECKLIST.md`, `docs/operation/ROLLBACK.md`, `docs/operation/KANBAN.md` e documentação equivalente de labels/milestones.
-- **Comandos/verificação:** confirmar Project 16 privado, repositório público com descrição adequada, issues e itens sincronizados, mudanças autorizadas publicadas e `git status` das fases 1–4 inalterado.
-- **Aceitação:** fluxo Kanban é operacional; prioridade P0/P1/P2, tamanho S/M/L/XL, status, labels e milestones correspondem às tarefas; rollback/remove são protegidos; auditoria não encontra recurso fora do escopo.
-- **Dependências:** TASK-023.
-- **Definition of Done:** checklist aprovado, Project sincronizado e evidências finais armazenadas sem segredo.
+- **Objetivo:** verificar após deploy a saúde da API, a autorização e o fluxo de negócio na stack dedicada.
+- **Contexto:** smoke pós-deploy deve consumir outputs reais e falhar com diagnóstico quando qualquer status fugir do contrato.
+- **Artefatos:** `scripts/smoke-test.sh`, `docs/deploy/POST_DEPLOY_SMOKE.md` e evidência sanitizada.
+- **Componentes/módulos:** leitura de outputs CloudFormation; curl; rotas não autenticadas/autenticadas; create-slot, declare-availability, offer-next, decline/expire, reoffer, accept e métrica.
+- **Comandos/verificação:** `STACK_NAME=... ./scripts/smoke-test.sh`; executar com outputs da stack dedicada; validar códigos esperados, logs de correlação e ausência de dado real.
+- **Critérios de aceitação:** smoke cobre `401`, autorização, fluxo feliz e expiração/reoferta; falha em qualquer código inesperado; não depende de SNS/SES; não usa produção; salva somente evidência segura e deixa rollback acionável.
+- **Dependências:** TASK-023 e TASK-022.
+- **Definition of Done:** smoke AWS é repetível, parametrizado por stack e documentado com entradas/saídas esperadas.
+- **Desbloqueia:** TASK-025.
+
+### TASK-025 — Rollback, protected destroy, release, and Kanban operations
+
+- **Objetivo:** fechar a operação segura do ciclo de release, rollback, remoção e acompanhamento do Project.
+- **Contexto:** deploy sem procedimento de falha e sem confirmação de escopo deixa recurso e histórico em risco.
+- **Artefatos:** `docs/operation/RELEASE_CHECKLIST.md`, `docs/operation/ROLLBACK.md`, `docs/operation/KANBAN.md` e referências usadas por `run.sh`.
+- **Componentes/módulos:** gatilhos de rollback; confirmação de account/region/stack; CloudFormation rollback; destroy protegido; evidência de build/smoke; transições Status/Priority/Size/Milestone; auditoria.
+- **Comandos/verificação:** executar checklist em modo dry-run; validar `./run.sh rollback --help` e `./run.sh destroy --help`; conferir Project 16 privado, repositório público, issues e status sem alterar stack não autorizada.
+- **Critérios de aceitação:** checklist nomeia pré-condições, comandos, evidências e responsável; rollback tem gatilhos e verificação; destroy exige nome/conta/região/confirmação; Kanban define estados e campos; nenhuma operação afeta outra fase.
+- **Dependências:** TASK-024.
+- **Definition of Done:** documentos operacionais são acionáveis, testados em dry-run e alinhados ao Project 16.
+- **Desbloqueia:** TASK-026.
+
+### TASK-026 — README, API, security, operations, and PDF package
+
+- **Objetivo:** publicar documentação executável e o pacote do hackathon sem afirmações não comprovadas.
+- **Contexto:** uma pessoa externa precisa entender, executar e avaliar o backend-first sem consultar a conversa.
+- **Artefatos:** `README.md`, `docs/README.md`, `docs/API.md`, `docs/SECURITY.md`, `docs/contracts/openapi.yaml`, `docs/deploy/AWS_DEPLOY_GUIDE.md`, `docs/qualidade/MONITORING_GUIDE.md`, `docs/operation/`, `docs/api-collection/` e o arquivo de links públicos read-only exigido pelo PDF.
+- **Componentes/módulos:** comandos Maven/`run.sh`; exemplos curl; OpenAPI; bearer/IAM; DynamoDB; CI/Sonar; deploy/smoke/logs/rollback; relatório com sete capítulos; dois vídeos de até oito minutos; links de leitura pública.
+- **Comandos/verificação:** executar os comandos documentados; validar OpenAPI; conferir os sete capítulos e dois vídeos; testar links read-only; executar `git diff --check` e procurar secrets/dados reais.
+- **Critérios de aceitação:** README leva a uma demonstração reproduzível; API lista requests, respostas e erros; segurança explica principal/IAM/redaction; operação explica deploy/monitoramento/rollback/destroy; PDF não promete integração clínica, ML ou impacto não medido; links funcionam sem permissão de edição.
+- **Dependências:** TASK-025 e TASK-001.
+- **Definition of Done:** documentação, pacote PDF/hackathon, links e exemplos estão completos, revisados e sem segredo.
 - **Desbloqueia:** release do MVP backend-first Vaga Certa SUS.
 
-## 4. Governança do backlog e sincronização GitHub
+## 4. Governança, issues e Project 16
 
-A fonte de verdade é este arquivo. Reutilizar as issues existentes para TASK-001..TASK-020 sempre que possível, atualizar título, corpo, labels e milestone, e criar somente TASK-021..TASK-024. Não criar uma segunda TASK-013. A issue histórica fechada **#18** permanece fechada e não é apagada nem reaberta; deve receber o contexto de duplicata se o label existir e um comentário apontando para a TASK-013 obrigatória sobrevivente.
+Este arquivo é a fonte de verdade. As 24 issues abertas existentes são atualizadas, duas novas issues são criadas para TASK-015 e TASK-018, e a issue histórica fechada #18 permanece fechada, com seu histórico preservado e referência textual à TASK-013 canônica. A decomposição final tem exatamente 26 tasks e uma issue aberta para cada TASK-001 a TASK-026.
 
-O Project 16 é Kanban privado. Todos os 24 itens ativos devem estar no projeto. TASK-001 e TASK-002 começam em **To Do**; tarefas posteriores ficam em **Backlog** enquanto não estiverem realmente concluídas. Prioridade é P0 para fundação/produto/contrato e caminho crítico, P1 para implementação/qualidade/infraestrutura, P2 para documentação/operação de apoio. Tamanho usa S/M/L/XL conforme esforço e integração. Labels devem representar tipo (`planning`, `feature`, `infra`, `security`, `test`, `docs`, `reliability`), prioridade, épico (`produto`, `fundação`, `domínio`, `api`, `evento`, `qualidade`, `aws`) e o conceito Kanban quando já existir.
+Mapeamento preservado: `#1→001`, `#2→002`, `#3→003`, `#4→004`, `#5→005`, `#6→006`, `#7→008`, `#8→009`, `#9→020`, `#10→010`, `#11→011`, `#12→012`, `#13→013`, `#14→016`, `#15→017`, `#16→021`, `#17→007`, `#19→019`, `#20→022`, `#21→023`, `#22→024`, `#23→026`, `#24→025`, `#25→014`; as novas issues são TASK-015 e TASK-018. Dependências permanecem em texto no backlog e nos corpos, sem links rígidos.
 
-A descrição do repositório deve comunicar que `jeffesa/9ADJT-fase-5` é o backend-first Vaga Certa SUS para recuperar vagas liberadas com disponibilidade declarada, compatibilidade explicável e oferta expiráveis, com Java/Quarkus/AWS planejados. A visibilidade do repositório continua pública; a do Project continua privada; `develop` é a branch de publicação.
+Milestones: Sprint 1 — TASK-001–002; Sprint 2 — TASK-003–006; Sprint 3 — TASK-007–009; Sprint 4 — TASK-010–012; Sprint 5 — TASK-013–017; Sprint 6 — TASK-018–026. Labels combinam tipo técnico (`infra`, `feature`, `security`, `test`, `reliability`, `docs`), épico e `priority: high/medium/low`, sem um segundo identificador de task. O Project 16 usa somente os campos existentes: TASK-001/002 em `To Do`, posteriores em `Backlog`; `P0` para foundation/architecture/ports, `P1` para implementação, testes, qualidade, AWS e reliability, `P2` para release/documentação de apoio; tamanhos somente `XS/S/M/L/XL` conforme o trabalho.
 
-## 5. Verificação desta fase, sem implementação
+## 5. Verificação e limite desta fase
 
-Executar somente depois da sincronização documental/GitHub e registrar evidência:
+Esta fase não executa Maven, SAM, AWS, deploy ou smoke real, porque os artefatos de implementação ainda não existem. Os comandos nas tasks são o contrato para a implementação posterior.
+
+Após sincronizar backlog, issues e Project, verificar:
 
 ```bash
-cd /Users/jefferson/Documents/FIAP/fase-5
-git diff --check
-git status --short --branch
-git diff --name-only
-gh issue list --repo jeffesa/9ADJT-fase-5 --state all --limit 100
+git -C /Users/jefferson/Documents/FIAP/fase-5 diff --check
+git -C /Users/jefferson/Documents/FIAP/fase-5 diff --name-only
+gh issue list --repo jeffesa/9ADJT-fase-5 --state all --limit 100 --json number,title,state
 gh project item-list 16 --owner jeffesa --format json
+gh project field-list 16 --owner jeffesa --format json
 gh repo view jeffesa/9ADJT-fase-5 --json isPrivate,description,defaultBranchRef
-gh project view 16 --owner jeffesa --format json
 for p in /Users/jefferson/Documents/FIAP/fase-1 /Users/jefferson/Documents/FIAP/fase-2 /Users/jefferson/Documents/FIAP/fase-3 /Users/jefferson/Documents/FIAP/fase-4; do git -C "$p" status --short --branch; done
 ```
 
-A verificação deve confirmar uma issue ativa por TASK-001..TASK-024, issue #18 fechada como histórico, títulos/corpos/labels/milestones sincronizados, prioridade/tamanho/status do Project, repositório público, Project privado e branch `develop`. `git diff --name-only` e o commit devem conter somente `docs/planejamento/BACKLOG.md`; `.agents` e credenciais nunca entram no commit.
-
-Não executar Maven, SAM, AWS, deploy ou smoke real nesta fase: ainda não existem `pom.xml`, fonte, `run.sh`, workflow ou template, e criá-los/implantá-los é explicitamente fora do escopo. Os comandos futuros estão registrados nas tarefas para a implementação posterior.
+O commit e o push desta tarefa devem conter somente `docs/planejamento/BACKLOG.md`. `.agents`, credenciais, exports de issues e qualquer alteração pré-existente não entram no stage. O gate independente deve revisar cada task individualmente contra os campos obrigatórios, a cobertura executável da fase 4 e os critérios de issue/Project; qualquer finding exige correção antes do veredito `APPROVED`.
