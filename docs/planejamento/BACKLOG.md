@@ -24,9 +24,9 @@ O fluxo executável é: registrar vaga; declarar disponibilidade; operador chama
 
 ### Escopo e não escopo
 
-Inclui uma API backend-first, um serviço `vaga-service`, uma a cinco janelas de disponibilidade, compatibilidade explicável por unidade/serviço/intervalo, oferta expirável, recusa, expiração, reoferta controlada, evento `OFFER_CREATED`, adapter demonstrativo de e-mail, métrica de vagas recuperadas, bearer token de demonstração, dados fictícios, Java 17/Quarkus, DynamoDB, Lambda, API Gateway, CloudWatch, IAM, CI/CD, Sonar/JaCoCo/Quality Gate, SAM, smoke tests, rollback, `run.sh` e documentação operacional.
+Inclui uma API backend-first, um serviço `vaga-service`, uma a cinco janelas de disponibilidade, compatibilidade explicável por unidade/serviço/intervalo, oferta expirável, recusa, expiração, reoferta controlada, expiração e reoferta automáticas pelo Scheduler global do EventBridge `rate(5 minutes)`, evento `OFFER_CREATED`, adapter demonstrativo de e-mail, métrica de vagas recuperadas, bearer token de demonstração, dados fictícios, Java 17/Quarkus, DynamoDB, Lambda, API Gateway, CloudWatch, IAM, CI/CD, Sonar/JaCoCo/Quality Gate, SAM, smoke tests, rollback, `run.sh` e documentação operacional. O processamento agendado é idempotente, usa paginação e limite por execução, busca baixo custo e operação dentro do Free Tier como objetivo, sem prometer custo zero, e não cria Scheduler por vaga.
 
-Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendação médica ou prioridade clínica; prontuário, sintomas, CPF, cartão SUS e dados clínicos; geolocalização, rotas e transporte; machine learning, pontuação opaca e otimização complexa; integração nacional, regulação ou agenda oficial; múltiplos canais; catálogo nacional; CRUD de consultas; scheduler recorrente; EventBridge, SQS, RabbitMQ, GraphQL, broker adicional ou múltiplas bases. Os módulos `receive-feedback`, `send-notification`, `generate-report` e `local-http` da fase 4 não serão copiados. SNS e SES são adapters condicionais e nunca pré-requisitos do núcleo, do build ou do deploy principal.
+Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendação médica ou prioridade clínica; prontuário, sintomas, CPF, cartão SUS e dados clínicos; geolocalização, rotas e transporte; machine learning, pontuação opaca e otimização complexa; integração nacional, regulação ou agenda oficial; múltiplos canais; catálogo nacional; CRUD de consultas; EventBridge Event Bus, EventBridge Pipes, SQS, RabbitMQ, Step Functions, GraphQL, broker adicional ou múltiplas bases. Os módulos `receive-feedback`, `send-notification`, `generate-report` e `local-http` da fase 4 não serão copiados. SNS e SES continuam adapters condicionais e nunca pré-requisitos do núcleo, do build ou do deploy principal.
 
 ### Invariantes funcionais
 
@@ -41,7 +41,7 @@ Ficam fora: frontend e aplicativo; triagem, diagnóstico, urgência, recomendaç
 
 ## 2. Arquitetura futura
 
-A implementação terá um único módulo de negócio `vaga-service`, Java 17, Maven e Quarkus 3.8.4, em Clean Architecture (`infra → application → domain`). O domínio não terá anotações de framework. O caminho AWS é API Gateway → Lambda Quarkus → DynamoDB, com CloudWatch e IAM de menor privilégio. A referência concreta de desenvolvimento é a fase 4, adaptada ao único serviço: POM pai/filho, profiles, compilação, menu `run.sh`, testes, JaCoCo/Sonar Quality Gate, CI, SAM, OIDC, logs, métricas, alarmes, smoke, rollback, remoção protegida e documentação.
+A implementação terá um único módulo de negócio `vaga-service`, Java 17, Maven e Quarkus 3.8.4, em Clean Architecture (`infra → application → domain`). O domínio não terá anotações de framework. O caminho AWS será EventBridge Scheduler global `rate(5 minutes)` → Lambda Quarkus do `vaga-service`, além de API Gateway → Lambda Quarkus → DynamoDB, com CloudWatch e IAM de menor privilégio. A Lambda verificará ofertas expiradas e executará expiração e reoferta automática com idempotência, paginação e limite por execução. O Scheduler não será criado por vaga. O objetivo operacional é manter baixo custo e permanecer dentro do Free Tier, sem prometer custo zero. A referência concreta de desenvolvimento é a fase 4, adaptada ao único serviço: POM pai/filho, profiles, compilação, menu `run.sh`, testes, JaCoCo/Sonar Quality Gate, CI, SAM, OIDC, logs, métricas, alarmes, smoke, rollback, remoção protegida e documentação.
 
 Árvore futura mínima:
 
@@ -127,13 +127,14 @@ Definir contratos de entrada e saída para executar os casos de uso sem acoplar 
 
 📋 Descrição
 
-Implementar a coordenação do fluxo de vaga, disponibilidade, oferta, reoferta, aceite, recusa, expiração e métrica sobre as portas definidas. Depender da TASK-004 e preparar a TASK-006.
+Implementar a coordenação do fluxo de vaga, disponibilidade, oferta, reoferta, aceite, recusa, expiração e métrica sobre as portas definidas, incluindo a execução automática acionada pelo Scheduler global. Depender da TASK-004 e preparar a TASK-006.
 
 ✅ Critérios de Aceitação
 
 - [ ] Implementar os casos de criar vaga, declarar disponibilidade, executar `offer-next`, aceitar, recusar, expirar, reofertar, retirar interesse e consultar métrica em `application/usecase/` e `application/service/` para executar o primeiro fluxo completo.
 - [ ] Selecionar o primeiro compatível por `enteredAt` e `interestId`, comparar unidade/serviço/intervalo, limitar cada tentativa a 100 candidatos e não repetir paciente ou interesse para a mesma vaga.
 - [ ] Criar oferta com `expiresAt`, publicar evento/notificação pelos ports e garantir no máximo uma oferta pendente por vaga.
+- [ ] Executar pela Lambda do `vaga-service` a verificação automática de ofertas expiradas acionada pelo Scheduler global `rate(5 minutes)`, expirar e reofertar sem efeitos duplicados, com idempotência por vaga/oferta e limite por execução.
 - [ ] Executar `mvn -B -Dtest='*UseCaseTest' test` com `Clock` determinístico e cobrir candidato incompatível, ordenação, fronteira de expiração, aceite, reoferta e concorrência simulada; manter a aplicação sem AWS/JAX-RS.
 
 ### [TASK-006] Implementar persistência fake e MVP local determinístico
@@ -231,14 +232,14 @@ Implementar reprocessamento seguro para eventos e notificações repetidos ou fa
 
 📋 Descrição
 
-Implementar o adapter DynamoDB sem alterar regras, contratos ou resultados do fake, com projeção de disponibilidade, ordenação e proteção contra corridas. Depender das TASK-012 e TASK-006 e preparar a TASK-014.
+Implementar o adapter DynamoDB sem alterar regras, contratos ou resultados do fake, com projeção de disponibilidade, ordenação, paginação, idempotência e proteção contra corridas para o processamento automático. Depender das TASK-012 e TASK-006 e preparar a TASK-014.
 
 ✅ Critérios de Aceitação
 
 - [ ] Criar o adapter em `infra/persistence/dynamodb/`, `infra/template.yaml` e `docs/architecture/DYNAMODB.md`, e usar `VagaCertaTable` com `PK`/`SK` String/String para materializar a persistência canônica.
 - [ ] Gravar slot, interest, offer, evento e notificação em itens próprios com `SK=META`, usar `SLOT#`, `INTEREST#`, `OFFER#`, `EVENT#` e `NOTIFY#`, e criar `AVAIL#<unitId>#<serviceCode>#<yyyy-MM-dd>` com `SK=<enteredAt>#<interestId>#<windowId>` para cada data UTC de `[windowStart,windowEnd)` para consultar candidatos na ordem correta.
 - [ ] Configurar `EntityStateIndex` em `GSI1PK/GSI1SK` com projeção `INCLUDE`, apagar referências antigas e gravar novas em operação condicional/transacional; manter estados de evento e notificação em records distintos para proteger unicidade e diagnóstico.
-- [ ] Usar `Query` sem `Scan`, deduplicar interesses de várias datas, limitar a 100 interesses distintos, preservar cursor e testar exatamente cada par PK/SK, e rejeitar chave com dois tipos.
+- [ ] Usar `Query` sem `Scan`, deduplicar interesses de várias datas, limitar a 100 interesses distintos por execução do Scheduler, preservar cursor, tornar a expiração/reoferta idempotente e testar exatamente cada par PK/SK, rejeitando chave com dois tipos.
 - [ ] Executar `mvn -B -Dtest='*Dynamo*Test' test` e validar condições, transações, paginação, corrida aceite/expiração e equivalência fake/Dynamo; criar somente uma tabela.
 
 ### [TASK-014] Consolidar testes unitários e de aplicação
@@ -322,25 +323,26 @@ Configurar a validação automática no push e pull request, separada da publica
 
 📋 Descrição
 
-Declarar a infraestrutura AWS mínima e de menor privilégio para o único serviço, sem copiar funções ou módulos da fase 4. Depender das TASK-019 e TASK-013 e preparar a TASK-021.
+Declarar a infraestrutura AWS mínima e de menor privilégio para o único serviço, incluindo um Scheduler global do EventBridge a cada cinco minutos, sem copiar funções ou módulos da fase 4. Depender das TASK-019 e TASK-013 e preparar a TASK-021.
 
 ✅ Critérios de Aceitação
 
-- [ ] Criar `infra/template.yaml`, `infra/samconfig.toml`, `infra/policies/lambda-dynamodb-policy.json` e `docs/deploy/STACK_RESOURCES.md` com uma Lambda Quarkus, API Gateway, uma `VagaCertaTable`, `EntityStateIndex`, parâmetros/outputs e log group CloudWatch para declarar somente a infraestrutura do serviço.
-- [ ] Permitir na role somente `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, `TransactWriteItems`, `logs:CreateLogStream` e `logs:PutLogEvents` nos ARNs da tabela/index/log group; usar trust exclusivo `lambda.amazonaws.com`.
-- [ ] Proibir `iam:*`, `sts:*`, `iam:PassRole`, `dynamodb:Scan`, `dynamodb:CreateTable`, permissões SNS/SES, `Action:*`, `Resource:*`, segunda tabela e os módulos `receive-feedback`, `send-notification`, `generate-report`, `local-http`.
-- [ ] Executar `mvn -B package -DskipTests`, `sam build --template-file infra/template.yaml --build-dir .aws-sam/build` e `sam validate --template-file infra/template.yaml --lint`; confirmar URL e tabela nos outputs e não fazer deploy nesta task.
+- [ ] Criar `infra/template.yaml`, `infra/samconfig.toml`, `infra/policies/lambda-dynamodb-policy.json` e `docs/deploy/STACK_RESOURCES.md` com uma Lambda Quarkus, API Gateway, uma `VagaCertaTable`, `EntityStateIndex`, um Scheduler global do EventBridge com expressão `rate(5 minutes)`, role mínima para invocar a Lambda, parâmetros/outputs e log group CloudWatch para declarar somente a infraestrutura do serviço; não criar Scheduler por vaga.
+- [ ] Permitir na role da Lambda somente `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, `TransactWriteItems`, `logs:CreateLogStream` e `logs:PutLogEvents` nos ARNs da tabela/index/log group; permitir ao Scheduler somente a invocação da Lambda com trust restrito ao serviço necessário e proteger a configuração contra execução duplicada.
+- [ ] Proibir `iam:*`, `sts:*`, `iam:PassRole`, `dynamodb:Scan`, `dynamodb:CreateTable`, permissões SNS/SES, `Action:*`, `Resource:*`, segunda tabela, Scheduler por vaga e os módulos `receive-feedback`, `send-notification`, `generate-report`, `local-http`; definir baixo custo e operação dentro do Free Tier como objetivo, sem prometer custo zero.
+- [ ] Executar `mvn -B package -DskipTests`, `sam build --template-file infra/template.yaml --build-dir .aws-sam/build` e `sam validate --template-file infra/template.yaml --lint`; confirmar URL, tabela e Scheduler nos outputs e não fazer deploy nesta task.
 
 ### [TASK-021] Configurar logs, métricas, alarmes e redaction no CloudWatch
 
 📋 Descrição
 
-Configurar observabilidade útil para HTTP, Lambda e negócio sem expor dados sensíveis. Depender da TASK-020 e preparar a TASK-022.
+Configurar observabilidade útil para HTTP, Lambda e execução automática do Scheduler sem expor dados sensíveis. Depender da TASK-020 e preparar a TASK-022.
 
 ✅ Critérios de Aceitação
 
-- [ ] Instrumentar `infra/observability/`, recursos no template, `docs/qualidade/MONITORING_GUIDE.md`, amostras sanitizadas e testes para correlacionar request, event e offer IDs durante o diagnóstico.
-- [ ] Configurar retenção de 30 dias e métricas com unidade/dimensão para latência, erro, oferta, recuperação e retry, e incluir `LiberatedSlotsCount`, `RecoveredSlotsCount`, `NotificationRetryCount` e `Http5xxCount` para medir o fluxo sem dados sensíveis.
+- [ ] Instrumentar `infra/observability/`, recursos no template, `docs/qualidade/MONITORING_GUIDE.md`, amostras sanitizadas e testes para correlacionar request, event, offer e execução do Scheduler durante o diagnóstico.
+- [ ] Configurar retenção de 30 dias e métricas com unidade/dimensão para latência, erro, oferta, recuperação, expiração, reoferta e retry, e incluir `LiberatedSlotsCount`, `RecoveredSlotsCount`, `NotificationRetryCount`, `ExpiredOffersCount`, `ReofferCount`, `SchedulerInvocationCount` e `Http5xxCount` para medir o fluxo sem dados sensíveis.
+- [ ] Registrar sucesso, falha, duração, paginação, limite atingido e idempotência de cada execução do Scheduler `rate(5 minutes)`, com alarmes acionáveis e sem duplicar efeitos de negócio.
 - [ ] Criar `Api5xxCountAlarm` (`Http5xxCount`, `Sum`, `>=5`, 300s/1), `LambdaErrorsAlarm` (`Errors`, `Sum`, `>=3`, 300s/1), `LambdaDurationAlarm` (`Duration`, `p95`, `>=2000ms`, 300s/2) e `NotificationRetryAlarm` (`NotificationRetryCount`, `Sum`, `>=10`, 600s/1), todos com `TreatMissingData=notBreaching` e `AlarmTopicArn` opcional.
 - [ ] Executar `mvn -B -Dtest='*ObservabilityTest' test -Dtest.observability.evidence=docs/evidence/observability/business-metrics.json`, `sam validate --lint` e a validação `jq` dos quatro nomes.
 - [ ] Registrar uma vez `RecoveredSlotsCount` no aceite válido, cada retry e cada 5xx; remover token, e-mail completo, CPF, clínica e conteúdo de notificação dos logs e evidências.
@@ -367,22 +369,22 @@ Criar a entrada operacional inspirada na fase 4, adaptada ao único serviço e a
 ✅ Critérios de Aceitação
 
 - [ ] Criar `run.sh` e `docs/operation/RUN_COMMANDS.md` com detecção de Java 17, Maven, AWS CLI, SAM, curl e gh para oferecer uma entrada operacional única e verificável.
-- [ ] Implementar menu e chamadas diretas `deps`, `build`, `tests`, `coverage`, `local-up`, `local-check`, `checks`, `sam-validate`, `package`, `deploy`, `smoke`, `logs`, `rollback` e `destroy` no próprio `run.sh` para concentrar as operações aprovadas no serviço.
-- [ ] Executar `shellcheck run.sh`, `./run.sh help` e comandos não destrutivos; retornar códigos e saídas verificáveis e exigir autorização para deploy.
+- [ ] Implementar menu e chamadas diretas `deps`, `build`, `tests`, `coverage`, `local-up`, `local-check`, `checks`, `sam-validate`, `package`, `deploy`, `smoke`, `scheduler-smoke`, `logs`, `rollback` e `destroy` no próprio `run.sh` para concentrar as operações aprovadas no serviço e validar a execução agendada.
+- [ ] Executar `shellcheck run.sh`, `./run.sh help`, `./run.sh scheduler-smoke --help` e comandos não destrutivos; validar `sam deploy` somente com autorização e verificar que o deploy preserva o Scheduler global, retornando códigos e saídas verificáveis.
 - [ ] Proteger rollback/destroy com confirmação, nome/conta/região/stack explícitos; não matar processos externos, remover stack sem confirmação ou aceitar stack fora do ambiente configurado.
 
 ### [TASK-024] Executar smoke tests AWS pós-deploy
 
 📋 Descrição
 
-Verificar saúde, autorização e fluxo de negócio na stack AWS dedicada após o deploy e consumir outputs reais e dados fictícios. Depender das TASK-023 e TASK-022 e preparar a TASK-025.
+Verificar saúde, autorização, fluxo de negócio e execução do Scheduler global na stack AWS dedicada após o deploy, consumindo outputs reais e dados fictícios. Depender das TASK-023 e TASK-022 e preparar a TASK-025.
 
 ✅ Critérios de Aceitação
 
 - [ ] Criar `scripts/smoke-test.sh`, `docs/deploy/POST_DEPLOY_SMOKE.md` e evidências sanitizadas `docs/evidence/aws-smoke/{run-1.json,run-2.json,summary.md}` para registrar a saúde da stack dedicada sem dados reais.
 - [ ] Ler outputs CloudFormation e executar rotas de vaga, interesse, `offer-next`, recusa/expiração, reoferta, aceite, retry e métrica, e incluir chamadas não autenticadas e autenticadas.
-- [ ] Executar `STACK_NAME=... ./scripts/smoke-test.sh`, validar `401`, autorização, fluxo feliz, expiração/reoferta, correlação e ausência de dado real.
-- [ ] Falhar em qualquer código inesperado, não depender de SNS/SES, não usar produção e deixar rollback acionável.
+- [ ] Validar o Scheduler global com expressão `rate(5 minutes)`, confirmar que a Lambda do `vaga-service` verifica ofertas expiradas e executa expiração/reoferta idempotente com paginação e limite por execução, sem criar Scheduler por vaga.
+- [ ] Executar `STACK_NAME=... ./scripts/smoke-test.sh`, validar `401`, autorização, fluxo feliz, expiração/reoferta, correlação e ausência de dado real; registrar também a invocação do Scheduler e seus efeitos esperados.
 
 ### [TASK-025] Documentar rollback, destroy protegido, release e Kanban
 
@@ -393,7 +395,7 @@ Fechar a operação segura de release, rollback, remoção e acompanhamento do P
 ✅ Critérios de Aceitação
 
 - [ ] Criar `docs/operation/RELEASE_CHECKLIST.md`, `ROLLBACK.md`, `KANBAN.md` e as referências usadas por `run.sh`, com gatilhos, pré-condições, comandos, evidências e responsáveis para tornar a operação acionável.
-- [ ] Exigir confirmação de account/region/stack para rollback e destroy, registrar CloudFormation rollback e tornar o destroy protegido e acionável.
+- [ ] Exigir confirmação de account/region/stack para rollback e destroy, registrar CloudFormation rollback e tornar o destroy protegido e acionável, removendo com segurança a stack e o Scheduler global sem deixar agendamentos órfãos.
 - [ ] Registrar no Kanban `Status=To Do` para TASK-001/002 e `Backlog` para TASK-003..026; usar `P0` em 001..004, `P1` em 005..024 e `P2` em 025..026; usar somente `XS|S|M|L|XL` e os seis sprints definidos.
 - [ ] Executar o checklist dry-run, `./run.sh rollback --help`, `./run.sh destroy --help` e `bash scripts/validate-kanban.sh`; fazer divergências retornarem código diferente de zero sem afetar outra fase ou stack não autorizada.
 
@@ -406,7 +408,7 @@ Preparar a documentação, os vídeos, o diagrama e o pacote final de entrega do
 ✅ Critérios de Aceitação
 
 - [ ] Criar `README.md`, `docs/README.md`, `docs/API.md`, `docs/SECURITY.md`, OpenAPI, guias de deploy/monitoramento/operação, coleção de API e `docs/hackathon/VAGA-CERTA-SUS-HACKATHON.pdf` para permitir avaliação externa do MVP.
-- [ ] Documentar comandos Maven/`run.sh`, curl, bearer/IAM, DynamoDB, CI/Sonar, SAM, Lambda, API Gateway, CloudWatch, OIDC, smoke, logs, rollback e destroy para permitir a execução sem consultar a conversa.
+- [ ] Documentar comandos Maven/`run.sh`, `curl`, bearer/IAM, DynamoDB, CI/Sonar, SAM, `sam deploy`, Scheduler global `rate(5 minutes)`, Lambda do `vaga-service`, expiração/reoferta automática, paginação, limite por execução, idempotência, baixo custo como objetivo, CloudWatch, OIDC, smoke, logs, rollback e destroy seguro para permitir a execução sem consultar a conversa.
 - [ ] Incluir no relatório a seção “Aprendizados e próximos passos”, com decisões técnicas, dificuldades, resultados e evoluções futuras, além dos sete capítulos sobre problema/hipótese/não escopo, fluxo/regras, arquitetura/desenvolvimento, API/segurança/dados, testes/qualidade, deploy/operação AWS e demonstração/evidências/limitações, com Java 17, Quarkus, Clean Architecture, vagas recuperadas, dados fictícios e ausência de impacto clínico validado.
 - [ ] Criar no relatório um diagrama simples da arquitetura mostrando cliente/API, API Gateway, Lambda Quarkus, `vaga-service`, DynamoDB, CloudWatch e adapters opcionais de notificação.
 - [ ] Criar o arquivo final `.txt` ou `.doc` exigido pela FIAP com link público do Drive; inserir no Drive o pitch, o vídeo do MVP, o relatório e os materiais complementares.
