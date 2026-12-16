@@ -1,32 +1,30 @@
-# Contributing
+# Contribuição
 
 Este guia vale para desenvolvedores e IAs que contribuem com a fase 5. Faça mudanças pequenas, preserve as convenções existentes e altere somente o escopo da task. A fonte local do backlog é `docs/planning/BACKLOG.md`.
 
-## Technical naming standard
+## Idioma do planejamento e dos artefatos técnicos
 
-All technical identifiers and technical artifacts must use English. This includes code file names, directories, packages, classes, interfaces, methods, functions, variables, constants, comments, Javadocs, technical logs, exception messages, test names, HTTP endpoints, JSON fields, events, states, DynamoDB tables and indexes, AWS resources, scripts, environment variables and technical configuration.
+Tasks, subtasks, títulos de issues, descrições, critérios de aceitação e documentação de planejamento devem estar em português. O pitch, o relatório, a documentação de entrega e os textos exibidos a usuários brasileiros também podem estar em português quando o projeto exigir.
 
-Use names such as `WaitingInterest`, `createOffer`, `interestId`, `OFFER_CREATED`, `PENDING`, `VagaCertaTable`, `EntityStateIndex` and `AWS_REGION`. Do not translate these names into Portuguese. The same rule applies to filenames, test methods, shell commands and deployment resource names.
+Código e identificadores técnicos devem estar em inglês. A regra inclui nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints HTTP, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas.
 
-## Technical identifiers versus delivery text
+Use nomes como `WaitingInterest`, `createOffer`, `interestId`, `OFFER_CREATED`, `PENDING`, `VagaCertaTable`, `EntityStateIndex` e `AWS_REGION`. Não traduza esses nomes. A mesma regra vale para filenames, test methods, shell commands e deployment resource names. A documentação em português deve explicar os identificadores técnicos sem renomeá-los.
 
-A technical identifier is consumed by code, a protocol, a test, an integration, an operational tool or a cloud service. It must remain in English even when documentation explains it in Portuguese. Delivery text is written for people: documentation, pitch, report and text shown to Brazilian users when required by the project. Portuguese is permitted only in those delivery categories. User-facing Portuguese must not rename an endpoint, JSON field, event, state, resource or configuration key.
+Mantenha os contratos estáveis. Use os paths e campos em inglês já definidos no backlog, preserve o vocabulário de eventos e estados e não introduza grafias alternativas para o mesmo identificador.
 
-Keep contracts stable. Use the existing English paths and fields in the backlog, preserve event and state vocabulary, and avoid introducing alternate spellings for the same identifier.
+## Disciplina do backlog e das tasks
 
-## Backlog and task discipline
+Preserve as 26 tasks e seus títulos, descrições, critérios de aceitação, prioridades, milestones, dependências, ordem e conceito. Não edite o Project 16 ou o Kanban como efeito colateral. Não adicione código de aplicação, infraestrutura, secrets, configuração de deploy ou implementação de CI a uma task somente documental.
 
-Preserve all 26 tasks and their titles, descriptions, acceptance criteria, priorities, milestones, dependencies, order and concept. Do not edit Project 16 or the Kanban as a side effect. Do not add application code, infrastructure, secrets, deploy configuration or CI implementation to a documentation-only task.
+## Checklist de revisão
 
-## Review checklist
+Antes de abrir ou concluir uma task, confirme:
 
-Before opening or completing a task, confirm:
+- [ ] Tasks, subtasks, títulos, descrições, critérios de aceitação e documentação de planejamento estão em português.
+- [ ] Identificadores técnicos e nomes de arquivos estão em inglês.
+- [ ] Packages, classes, interfaces, métodos, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção e nomes de testes estão em inglês.
+- [ ] Endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas estão em inglês.
+- [ ] O conceito, a prioridade, a milestone, a dependência, a estrutura do backlog, o Project 16 e o Kanban não foram alterados.
+- [ ] As validações existentes passam, `git diff --check` está limpo e somente arquivos pretendidos estão no stage.
 
-- [ ] Technical identifiers and filenames are in English.
-- [ ] Packages, classes, interfaces, methods, variables, constants, comments, Javadocs, logs, exception messages and test names are in English.
-- [ ] Endpoints, JSON fields, events, states, DynamoDB tables/indexes, AWS resources, scripts, environment variables and technical configuration are in English.
-- [ ] Portuguese is limited to required documentation, pitch, report and Brazilian user-facing text.
-- [ ] The task did not change its concept, priority, milestone, dependency, backlog structure, Project 16 or Kanban.
-- [ ] Existing validation commands pass, `git diff --check` is clean and only intended files are staged.
-
-When the implementation tasks provide CI and `run.sh`, both must validate this language standard and fail on violations. This contribution guide does not create those tools.
+Quando as tasks de implementação fornecerem CI e `run.sh`, ambos devem validar este padrão de idioma e falhar diante de violações. Este guia não cria essas ferramentas.
