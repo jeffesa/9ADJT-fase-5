@@ -80,6 +80,8 @@ Cada task usa somente um título no infinitivo, uma descrição curta e critéri
 
 Criar a base compilável do único serviço `vaga-service` para iniciar o desenvolvimento com Java 17, Quarkus 3.8.4 e perfis executáveis. Depender de nenhuma task e preparar a TASK-002.
 
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
+
 ✅ Critérios de Aceitação
 
 - [ ] Criar `pom.xml` raiz com `<modules><module>vaga-service</module></modules>`, `vaga-service/pom.xml`, os quatro arquivos `application*.properties` e `ProfileConfigurationTest.java` para disponibilizar a fundação compilável do único serviço.
@@ -88,13 +90,14 @@ Criar a base compilável do único serviço `vaga-service` para iniciar o desenv
 - [ ] Executar `java -version`, `mvn -B clean compile`, os builds `-Pdev`/`-Ptest` e o `ProfileConfigurationTest` com e sem `AWS_REGION`, para fazer a execução sem região falhar no bootstrap e mencionar a região ausente.
 - [ ] Configurar `.gitignore` para `target/`, `.idea/`, `.DS_Store`, `.env` e `.aws/` para proteger artefatos e segredos locais, e confirmar que nenhum módulo `receive-feedback`, `send-notification`, `generate-report` ou `local-http` foi criado.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-002] Definir arquitetura limpa e perfis executáveis
 
 📋 Descrição
 
 Definir a direção `infra → application → domain` e a composição que troca fake por DynamoDB sem acoplar o domínio a Quarkus ou AWS. Depender da TASK-001 e preparar a TASK-003.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -103,13 +106,14 @@ Definir a direção `infra → application → domain` e a composição que troc
 - [ ] Executar `mvn -B clean verify`, `mvn -B -Dtest=CleanArchitectureTest test`, os testes `-Pdev`/`-Ptest` e o compile `-Pprod -DskipTests` para confirmar a direção de dependências e a configuração de cada profile.
 - [ ] Verificar automaticamente que o domínio não importa Quarkus, AWS ou HTTP e que nenhum adapter aparece no domínio.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-003] Implementar entidades, estados, valores e invariantes
 
 📋 Descrição
 
 Implementar o modelo de domínio que torna a recuperação de vaga determinística e explicável, sem HTTP, AWS ou anotações de framework. Depender da TASK-002 e preparar a TASK-004.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -118,13 +122,14 @@ Implementar o modelo de domínio que torna a recuperação de vaga determinísti
 - [ ] Implementar `AVAILABLE → OFFERED → RECOVERED`, retorno a `AVAILABLE` em recusa/expiração, `WAITING → OFFERED → FULFILLED` ou retorno a `WAITING`, e `PENDING → ACCEPTED|DECLINED|EXPIRED` sem reabrir oferta encerrada.
 - [ ] Executar `mvn -B -pl vaga-service -Dtest='*DomainTest' test` e testar entradas inválidas, transições legais/ilegais, `now < expiresAt` e `now == expiresAt` como `EXPIRED`.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-004] Definir portas de aplicação e composição
 
 📋 Descrição
 
 Definir contratos de entrada e saída para executar os casos de uso sem acoplar regras a adapters. Depender da TASK-003 e preparar a TASK-005.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -133,13 +138,14 @@ Definir contratos de entrada e saída para executar os casos de uso sem acoplar 
 - [ ] Derivar `patientId`, `actorId` e `unitId` do principal autenticado, sem colocar token no domínio, e declarar entradas, saídas e erros explícitos.
 - [ ] Executar `mvn -B clean verify` e testes de contrato sem AWS/HTTP; verificar que regras não aparecem em adapters e que a direção de dependências permanece válida.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-005] Implementar casos de uso e orquestração de matching
 
 📋 Descrição
 
 Implementar a coordenação do fluxo de vaga, disponibilidade, oferta, reoferta, aceite, recusa, expiração e métrica sobre as portas definidas, incluindo a execução automática acionada pelo Scheduler global. Depender da TASK-004 e preparar a TASK-006.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -149,13 +155,14 @@ Implementar a coordenação do fluxo de vaga, disponibilidade, oferta, reoferta,
 - [ ] Executar pela Lambda do `vaga-service` a verificação automática de ofertas expiradas acionada pelo Scheduler global `rate(5 minutes)`, expirar e reofertar sem efeitos duplicados, com idempotência por vaga/oferta e limite por execução.
 - [ ] Executar `mvn -B -Dtest='*UseCaseTest' test` com `Clock` determinístico e cobrir candidato incompatível, ordenação, fronteira de expiração, aceite, reoferta e concorrência simulada; manter a aplicação sem AWS/JAX-RS.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-006] Implementar persistência fake e MVP local determinístico
 
 📋 Descrição
 
 Implementar gateways em memória para executar o fluxo completo antes da persistência AWS e registrar as diferenças permitidas para DynamoDB. Depender da TASK-005 e preparar a TASK-007.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -164,13 +171,14 @@ Implementar gateways em memória para executar o fluxo completo antes da persist
 - [ ] Executar `mvn -B clean verify` e o fluxo local com `Clock` fixo; cobrir concorrência, no-op idempotente, paginação, limite de 100 candidatos e reinício do processo.
 - [ ] Garantir que criar, retirar e aceitar não produzam estados impossíveis, que chamadas concorrentes não recuperem a mesma vaga e que a paginação não perca nem duplique item.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-007] Expor API REST, OpenAPI, validação e envelopes de erro
 
 📋 Descrição
 
 Expor o fluxo backend-first em API REST versionada, validada e verificável por contrato, sem colocar matching ou autorização dentro dos handlers. Depender da TASK-006 e preparar a TASK-008.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -179,13 +187,14 @@ Expor o fluxo backend-first em API REST versionada, validada e verificável por 
 - [ ] Documentar requests, respostas, `201/204/200/202`, `400`, `404` e `409`; incluir no erro `type`, `title`, `status`, `detail`, `instance` e request ID.
 - [ ] Executar `mvn -B -Dtest='*HttpTest' test`, validar OpenAPI e executar exemplos `curl`; manter `401/403` para a TASK-008 e nenhum teste desta task exigir bearer.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-008] Implementar autenticação Bearer e autorização por ator
 
 📋 Descrição
 
 Impedir falsificação de identidade, paciente ou unidade e limitar cada operação ao ator autorizado pelo principal autenticado. Depender da TASK-007 e preparar a TASK-009.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -194,13 +203,14 @@ Impedir falsificação de identidade, paciente ou unidade e limitar cada operaç
 - [ ] Testar token ausente/inválido, paciente alheio, operador de outra unidade, recurso inexistente e conflito, com matriz consistente de `401/403/404/409`.
 - [ ] Executar `mvn -B -Dtest='*SecurityTest' test`, aplicar redaction e impedir token, e-mail completo e dado clínico em respostas/logs; carregar segredos somente de configuração não versionada.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-009] Preparar fixtures locais e procedimento de reset
 
 📋 Descrição
 
 Preparar uma demonstração local repetível com dados fictícios, sem criar endpoints de seed ou reset. Depender da TASK-008 e preparar a TASK-010.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -209,13 +219,14 @@ Preparar uma demonstração local repetível com dados fictícios, sem criar end
 - [ ] Executar `bash scripts/local-scenario.sh` duas vezes após reiniciar o processo e verificar resultado determinístico, sem rota seed/reset.
 - [ ] Executar `git grep` para confirmar ausência de tokens reais e registrar reset como reinício/limpeza local, sem segredo versionado.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-010] Publicar contrato e evento OFFER_CREATED
 
 📋 Descrição
 
 Publicar `OFFER_CREATED` depois de persistir a oferta, com payload seguro, estados separados e idempotência por `eventId`. Depender da TASK-009 e preparar a TASK-011.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -224,13 +235,14 @@ Publicar `OFFER_CREATED` depois de persistir a oferta, com payload seguro, estad
 - [ ] Publicar payload mínimo de offer/slot/patient reference sem token, clínica ou e-mail completo; configurar `vaga.test.failure-injection=off|event-before-publish|event-after-publish|notification-temporary|notification-permanent` somente em teste, com `off` como padrão.
 - [ ] Executar `mvn -B -Dtest='*EventTest' test` e os modos `event-before-publish`/`event-after-publish`, reenviar o mesmo `eventId` e verificar `RETRY_REQUIRED`, `FAILED`, `PUBLISHED` e ausência de seam no profile prod.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-011] Implementar adapter condicional de notificação
 
 📋 Descrição
 
 Implementar a notificação demonstrativa após a publicação e manter SNS/SES opcionais, isolados e substituíveis. Depender da TASK-010 e preparar a TASK-012.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -239,13 +251,14 @@ Implementar a notificação demonstrativa após a publicação e manter SNS/SES 
 - [ ] Executar `mvn -B clean verify` sem credenciais AWS e testar falhas temporárias/permanentes; manter build e deploy principal sem requisito de SES/SNS.
 - [ ] Documentar `docs/contracts/notifications.md` e manter a mensagem limitada a dados necessários e fictícios.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-012] Implementar retry, idempotência e estados de entrega
 
 📋 Descrição
 
 Implementar reprocessamento seguro para eventos e notificações repetidos ou falhos, com estados independentes e entrega ao menos uma vez. Depender da TASK-011 e preparar a TASK-013.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -254,13 +267,14 @@ Implementar reprocessamento seguro para eventos e notificações repetidos ou fa
 - [ ] Limitar a duas tentativas por estágio e implementar `PENDING → RETRY_REQUIRED → PUBLISHED|FAILED` para evento e `PENDING → RETRY_REQUIRED → SENT|FAILED` para notificação, com idempotência por `eventId`.
 - [ ] Executar `mvn -B -Dtest='*RetryTest' test` e testar falha temporária/permanente, duplicidade, corrida, oferta encerrada e retry concluído; manter oferta válida quando a notificação falhar.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-013] Implementar modelo DynamoDB, índices, paginação e transações
 
 📋 Descrição
 
 Implementar o adapter DynamoDB sem alterar regras, contratos ou resultados do fake, com projeção de disponibilidade, ordenação, paginação, idempotência e proteção contra corridas para o processamento automático. Depender das TASK-012 e TASK-006 e preparar a TASK-014.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -270,13 +284,14 @@ Implementar o adapter DynamoDB sem alterar regras, contratos ou resultados do fa
 - [ ] Usar `Query` sem `Scan`, deduplicar interesses de várias datas, limitar a 100 interesses distintos por execução do Scheduler, preservar cursor, tornar a expiração/reoferta idempotente e testar exatamente cada par PK/SK, rejeitando chave com dois tipos.
 - [ ] Executar `mvn -B -Dtest='*Dynamo*Test' test` e validar condições, transações, paginação, corrida aceite/expiração e equivalência fake/Dynamo; criar somente uma tabela.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-014] Consolidar testes unitários e de aplicação
 
 📋 Descrição
 
 Consolidar a suíte determinística das regras, casos de uso, fakes, eventos, autorização e métricas sem credenciais AWS. Depender da TASK-013 e preparar a TASK-015.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -285,13 +300,14 @@ Consolidar a suíte determinística das regras, casos de uso, fakes, eventos, au
 - [ ] Executar `mvn -B clean verify` sem `AWS_ACCESS_KEY_ID` ou credenciais e confirmar relatórios em `vaga-service/target/surefire-reports/` para provar a suíte local sem acesso AWS.
 - [ ] Confirmar que nenhum teste acessa AWS e que JaCoCo não é configurado nesta task; deixar a geração de JaCoCo exclusivamente para a TASK-018.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-015] Executar testes de integração compatíveis com DynamoDB
 
 📋 Descrição
 
 Executar o adapter DynamoDB em ambiente local compatível antes da AWS e comparar seus resultados com o fake. Depender das TASK-013 e TASK-014 e preparar a TASK-016.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -300,13 +316,14 @@ Executar o adapter DynamoDB em ambiente local compatível antes da AWS e compara
 - [ ] Executar o wrapper com `docker compose ... up -d` e `mvn -B -Pintegration -pl vaga-service verify`, ativar somente testes de integração, encerrar o compose com `trap` em sucesso ou falha e preservar o código do Maven para comprovar a limpeza do ambiente.
 - [ ] Verificar condição, `TransactWriteItems`, projeção, cursor, limite 100, corrida e equivalência fake/adapter; documentar o profile e a ausência de AWS real.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-016] Validar contrato HTTP e segurança
 
 📋 Descrição
 
 Validar pela fronteira HTTP o contrato, a segurança, a serialização, os cursores e o redaction reais. Depender da TASK-015 e preparar a TASK-017.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -315,13 +332,14 @@ Validar pela fronteira HTTP o contrato, a segurança, a serialização, os curso
 - [ ] Executar `mvn -B -Dtest='*ContractTest,*HttpSecurityTest' test`, validar OpenAPI e cobrir a matriz `401/403/404/409` para todos os endpoints.
 - [ ] Verificar que nenhum retorno inesperado é `501`, que campos de identidade do corpo não alteram o principal, que cursor/redaction funcionam e que status/envelope coincidem com OpenAPI.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-017] Executar smoke test local ponta a ponta
 
 📋 Descrição
 
 Executar duas vezes o fluxo completo local para demonstrar recuperação explicável sem frontend e sem dados reais. Depender da TASK-016 e preparar a TASK-018.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -330,13 +348,14 @@ Executar duas vezes o fluxo completo local para demonstrar recuperação explic�
 - [ ] Executar `./scripts/local-smoke-test.sh` e os modos `notification-temporary` e `event-after-publish`, sempre com `off` como padrão e sem configuração de falha no profile prod para demonstrar retry determinístico sem alterar o comportamento normal.
 - [ ] Verificar oferta explicável por unidade/serviço/janela, reoferta sem repetição, aceite único, retry idempotente, métrica consistente, falha em status inesperado, token ausente, ator proibido e ausência de `501`.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-018] Configurar JaCoCo, Sonar e Quality Gate bloqueante
 
 📋 Descrição
 
 Configurar cobertura e análise de qualidade para bloquear publicação abaixo dos limites aprovados. Depender das TASK-014, TASK-015 e TASK-016 e preparar a TASK-019.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -345,7 +364,6 @@ Configurar cobertura e análise de qualidade para bloquear publicação abaixo d
 - [ ] Exigir zero bugs novos, zero vulnerabilidades novas e zero issues novas blocker/critical, com exclusões justificadas e fora do domínio; carregar tokens de secret.
 - [ ] Executar `mvn -B clean verify`, `mvn -B sonar:sonar -Dsonar.qualitygate.wait=true` quando autorizado e validar XML/HTML; fazer os dois fixtures retornarem código diferente de zero com a causa esperada sem alterar produção.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-019] Configurar CI GitHub Actions para build, testes, cobertura e Sonar
 
@@ -353,19 +371,22 @@ Configurar cobertura e análise de qualidade para bloquear publicação abaixo d
 
 Configurar a validação automática no push e pull request, separada da publicação AWS. Depender da TASK-018 e preparar a TASK-020.
 
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
+
 ✅ Critérios de Aceitação
 
 - [ ] Criar `.github/workflows/ci-cd.yml`, `docs/ci/CI_GUIDE.md` e artefatos de cobertura com runner Java 17, cache Maven, `mvn -B clean verify`, JaCoCo, Sonar e espera do gate para validar push e pull request.
 - [ ] Configurar upload de relatórios, permissões mínimas e execução em push/PR; fazer falha no Quality Gate falhar o workflow.
 - [ ] Executar `actionlint .github/workflows/ci-cd.yml` e `mvn -B clean verify`; verificar que o job de validação não possui `sam deploy` nem chaves AWS estáticas.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-020] Declarar infraestrutura SAM para Lambda, API Gateway, DynamoDB, IAM e CloudWatch
 
 📋 Descrição
 
 Declarar a infraestrutura AWS mínima e de menor privilégio para o único serviço, incluindo um Scheduler global do EventBridge a cada cinco minutos, sem copiar funções ou módulos da fase 4. Depender das TASK-019 e TASK-013 e preparar a TASK-021.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -374,13 +395,14 @@ Declarar a infraestrutura AWS mínima e de menor privilégio para o único servi
 - [ ] Proibir `iam:*`, `sts:*`, `iam:PassRole`, `dynamodb:Scan`, `dynamodb:CreateTable`, permissões SNS/SES, `Action:*`, `Resource:*`, segunda tabela, Scheduler por vaga e os módulos `receive-feedback`, `send-notification`, `generate-report`, `local-http`; definir baixo custo e operação dentro do Free Tier como objetivo, sem prometer custo zero.
 - [ ] Executar `mvn -B package -DskipTests`, `sam build --template-file infra/template.yaml --build-dir .aws-sam/build` e `sam validate --template-file infra/template.yaml --lint`; confirmar URL, tabela e Scheduler nos outputs e não fazer deploy nesta task.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-021] Configurar logs, métricas, alarmes e redaction no CloudWatch
 
 📋 Descrição
 
 Configurar observabilidade útil para HTTP, Lambda e execução automática do Scheduler sem expor dados sensíveis. Depender da TASK-020 e preparar a TASK-022.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -391,13 +413,14 @@ Configurar observabilidade útil para HTTP, Lambda e execução automática do S
 - [ ] Executar `mvn -B -Dtest='*ObservabilityTest' test -Dtest.observability.evidence=docs/evidence/observability/business-metrics.json`, `sam validate --lint` e a validação `jq` dos quatro nomes.
 - [ ] Registrar uma vez `RecoveredSlotsCount` no aceite válido, cada retry e cada 5xx; remover token, e-mail completo, CPF, clínica e conteúdo de notificação dos logs e evidências.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-022] Configurar CD controlado com OIDC e ambientes
 
 📋 Descrição
 
 Configurar publicação auditável e reversível da stack de demonstração, sem chaves AWS estáticas. Depender das TASK-019, TASK-020 e TASK-021 e preparar a TASK-023.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -406,13 +429,14 @@ Configurar publicação auditável e reversível da stack de demonstração, sem
 - [ ] Restringir trust a `aud=sts.amazonaws.com` e `sub=repo:jeffesa/9ADJT-fase-5:environment:demo`; limitar a role a CloudFormation da stack `vaga-certa-sus-fase5-demo`, bucket/prefixo parametrizados e `iam:PassRole` somente para a role Lambda.
 - [ ] Executar validação YAML/JSON, `mvn -B package -DskipTests`, `sam build` e `sam deploy --config-env demo` quando autorizado; confirmar outputs, tratamento de falha, ausência de `AWS_ACCESS_KEY_ID` estático e de wildcard amplo.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-023] Criar menu run.sh e comandos operacionais
 
 📋 Descrição
 
 Criar a entrada operacional inspirada na fase 4, adaptada ao único serviço e aos ciclos local/AWS, sem remoções silenciosas. Depender da TASK-022 e preparar a TASK-024.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -421,13 +445,14 @@ Criar a entrada operacional inspirada na fase 4, adaptada ao único serviço e a
 - [ ] Executar `shellcheck run.sh`, `./run.sh help`, `./run.sh scheduler-smoke --help` e comandos não destrutivos; validar `sam deploy` somente com autorização e verificar que o deploy preserva o Scheduler global, retornando códigos e saídas verificáveis.
 - [ ] Proteger rollback/destroy com confirmação, nome/conta/região/stack explícitos; não matar processos externos, remover stack sem confirmação ou aceitar stack fora do ambiente configurado.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-024] Executar smoke tests AWS pós-deploy
 
 📋 Descrição
 
 Verificar saúde, autorização, fluxo de negócio e execução do Scheduler global na stack AWS dedicada após o deploy, consumindo outputs reais e dados fictícios. Depender das TASK-023 e TASK-022 e preparar a TASK-025.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -436,13 +461,14 @@ Verificar saúde, autorização, fluxo de negócio e execução do Scheduler glo
 - [ ] Validar o Scheduler global com expressão `rate(5 minutes)`, confirmar que a Lambda do `vaga-service` verifica ofertas expiradas e executa expiração/reoferta idempotente com paginação e limite por execução, sem criar Scheduler por vaga.
 - [ ] Executar `STACK_NAME=... ./scripts/smoke-test.sh`, validar `401`, autorização, fluxo feliz, expiração/reoferta, correlação e ausência de dado real; registrar também a invocação do Scheduler e seus efeitos esperados.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-025] Documentar rollback, destroy protegido, release e Kanban
 
 📋 Descrição
 
 Fechar a operação segura de release, rollback, remoção e acompanhamento do Project 16. Depender da TASK-024 e preparar a TASK-026.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -451,13 +477,14 @@ Fechar a operação segura de release, rollback, remoção e acompanhamento do P
 - [ ] Registrar no Kanban `Status=To Do` para TASK-001/002 e `Backlog` para TASK-003..026; usar `P0` em 001..004, `P1` em 005..024 e `P2` em 025..026; usar somente `XS|S|M|L|XL` e os seis sprints definidos.
 - [ ] Executar o checklist dry-run, `./run.sh rollback --help`, `./run.sh destroy --help` e `bash scripts/validate-kanban.sh`; fazer divergências retornarem código diferente de zero sem afetar outra fase ou stack não autorizada.
 
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ### [TASK-026] Publicar README, documentação, operação e pacote PDF
 
 📋 Descrição
 
 Preparar a documentação, os vídeos, o diagrama e o pacote final de entrega do Vaga Certa SUS conforme as exigências do Hackathon. Depender das TASK-025 e TASK-001; concluir a release do MVP backend-first Vaga Certa SUS.
+
+Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ✅ Critérios de Aceitação
 
@@ -469,7 +496,6 @@ Preparar a documentação, os vídeos, o diagrama e o pacote final de entrega do
 - [ ] Criar `VIDEO_SCRIPT.md` com dois vídeos de até oito minutos e `PUBLIC_LINKS.md` com URLs públicas sem permissão de edição; validar acesso anônimo ao Drive, cada URL sem credencial de edição e a reprodução dos vídeos para entregar referências acessíveis.
 - [ ] Conferir no relatório resumo, problema, solução, processo, detalhes técnicos, arquitetura, links, aprendizados e próximos passos; conferir que relatório e pitch apresentem o diferencial do Vaga Certa SUS sem prometer resultados não medidos.
 - [ ] Executar os comandos documentados, validar OpenAPI, testar o PDF com `pdftotext`, executar `git diff --check` e procurar secrets/dados reais; não prometer integração clínica, ML ou impacto não medido.
-- [ ] Manter em inglês os nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas; manter em português o título, a descrição, os critérios da task e a documentação de planejamento.
 
 ## 4. Governança, issues e Project 16
 
