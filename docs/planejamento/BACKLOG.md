@@ -401,14 +401,17 @@ Fechar a operação segura de release, rollback, remoção e acompanhamento do P
 
 📋 Descrição
 
-Publicar documentação executável e o pacote do hackathon para uma pessoa externa entender, executar e avaliar o backend-first sem consultar a conversa. Depender das TASK-025 e TASK-001; concluir a release do MVP backend-first Vaga Certa SUS.
+Preparar a documentação, os vídeos, o diagrama e o pacote final de entrega do Vaga Certa SUS conforme as exigências do Hackathon. Depender das TASK-025 e TASK-001; concluir a release do MVP backend-first Vaga Certa SUS.
 
 ✅ Critérios de Aceitação
 
 - [ ] Criar `README.md`, `docs/README.md`, `docs/API.md`, `docs/SECURITY.md`, OpenAPI, guias de deploy/monitoramento/operação, coleção de API e `docs/hackathon/VAGA-CERTA-SUS-HACKATHON.pdf` para permitir avaliação externa do MVP.
 - [ ] Documentar comandos Maven/`run.sh`, curl, bearer/IAM, DynamoDB, CI/Sonar, SAM, Lambda, API Gateway, CloudWatch, OIDC, smoke, logs, rollback e destroy para permitir a execução sem consultar a conversa.
-- [ ] Incluir no PDF os sete capítulos sobre problema/hipótese/não escopo, fluxo/regras, arquitetura/desenvolvimento, API/segurança/dados, testes/qualidade, deploy/operação AWS e demonstração/evidências/limitações, com Java 17, Quarkus, Clean Architecture, vagas recuperadas, dados fictícios e ausência de impacto clínico validado.
-- [ ] Criar `VIDEO_SCRIPT.md` com dois vídeos de até oito minutos e `PUBLIC_LINKS.md` com URLs públicas sem permissão de edição; validar cada URL sem credencial de edição para entregar referências acessíveis.
+- [ ] Incluir no relatório a seção “Aprendizados e próximos passos”, com decisões técnicas, dificuldades, resultados e evoluções futuras, além dos sete capítulos sobre problema/hipótese/não escopo, fluxo/regras, arquitetura/desenvolvimento, API/segurança/dados, testes/qualidade, deploy/operação AWS e demonstração/evidências/limitações, com Java 17, Quarkus, Clean Architecture, vagas recuperadas, dados fictícios e ausência de impacto clínico validado.
+- [ ] Criar no relatório um diagrama simples da arquitetura mostrando cliente/API, API Gateway, Lambda Quarkus, `vaga-service`, DynamoDB, CloudWatch e adapters opcionais de notificação.
+- [ ] Criar o arquivo final `.txt` ou `.doc` exigido pela FIAP com link público do Drive; inserir no Drive o pitch, o vídeo do MVP, o relatório e os materiais complementares.
+- [ ] Criar `VIDEO_SCRIPT.md` com dois vídeos de até oito minutos e `PUBLIC_LINKS.md` com URLs públicas sem permissão de edição; validar acesso anônimo ao Drive, cada URL sem credencial de edição e a reprodução dos vídeos para entregar referências acessíveis.
+- [ ] Conferir no relatório resumo, problema, solução, processo, detalhes técnicos, arquitetura, links, aprendizados e próximos passos; conferir que relatório e pitch apresentem o diferencial do Vaga Certa SUS sem prometer resultados não medidos.
 - [ ] Executar os comandos documentados, validar OpenAPI, testar o PDF com `pdftotext`, executar `git diff --check` e procurar secrets/dados reais; não prometer integração clínica, ML ou impacto não medido.
 
 ## 4. Governança, issues e Project 16
