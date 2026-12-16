@@ -1,3 +1,19 @@
 .DS_Store
+
+# Maven and Quarkus
+target/
+**/target/
+.mvn/timing.properties
+.quarkus/
+
+# Generated SAM output
+.aws-sam/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Existing planning review artifacts
 docs/planejamento/.revisao/
 docs/planejamento/.backlog-review-*
