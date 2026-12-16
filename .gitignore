@@ -15,5 +15,5 @@ target/
 !.env.example
 
 # Existing planning review artifacts
-docs/planejamento/.revisao/
-docs/planejamento/.backlog-review-*
+docs/planning/.review/
+docs/planning/.backlog-review-*
