@@ -8,7 +8,7 @@ Tasks, subtasks, títulos de issues, descrições, critérios de aceitação e d
 
 Código e identificadores técnicos devem estar em inglês. A regra inclui nomes de arquivos de código, diretórios técnicos, packages, classes, interfaces, métodos, funções, variáveis, constantes, comentários, Javadocs, logs, mensagens de exceção, nomes de testes, endpoints HTTP, campos JSON, eventos, estados, tabelas e índices DynamoDB, recursos AWS, scripts, variáveis de ambiente e configurações técnicas.
 
-Use nomes como `WaitingInterest`, `createOffer`, `interestId`, `OFFER_CREATED`, `PENDING`, `VagaCertaTable`, `EntityStateIndex` e `AWS_REGION`. Não traduza esses nomes. A mesma regra vale para filenames, test methods, shell commands e deployment resource names. A documentação em português deve explicar os identificadores técnicos sem renomeá-los.
+Use nomes como `WaitingInterest`, `createOffer`, `interestId`, `OFFER_CREATED`, `PENDING`, `VagaCertaTable`, `EntityStateIndex` e `AWS_REGION`. Não traduza esses nomes. A mesma regra vale para nomes de arquivos, métodos de teste, comandos shell e nomes de recursos de deploy. A documentação em português deve explicar os identificadores técnicos sem renomeá-los.
 
 Mantenha os contratos estáveis. Use os paths e campos em inglês já definidos no backlog, preserve o vocabulário de eventos e estados e não introduza grafias alternativas para o mesmo identificador.
 
