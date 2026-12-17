@@ -15,7 +15,7 @@
     <description>Serviço de negócio Vaga Certa SUS</description>
 
     <dependencies>
-        <!-- REST JSON (RESTEasy Reactive com Jackson) -->
+        <!-- REST JSON (RESTEasy Reactive with Jackson) -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-resteasy-reactive</artifactId>
