@@ -7,6 +7,7 @@ target/
 .quarkus/
 
 # Generated SAM output
+.aws/
 .aws-sam/
 
 # Local configuration and secrets
