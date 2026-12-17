@@ -17,3 +17,14 @@ target/
 # Existing planning review artifacts
 docs/planning/.review/
 docs/planning/.backlog-review-*
+
+# AI and workflow artifacts
+/.agents/
+
+# Local editor and OS files
+.idea/
+.vscode/
+*.swp
+
+# Local screenshots and temporary planning images
+docs/planning/image.png
