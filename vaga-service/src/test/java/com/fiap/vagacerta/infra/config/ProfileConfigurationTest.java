@@ -8,7 +8,6 @@ import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileConfigurationTest {
 
@@ -48,9 +47,12 @@ class ProfileConfigurationTest {
     }
 
     @Test
-    void basePropertiesShouldContainDefaultAdapter() throws IOException {
+    void basePropertiesShouldContainMockAdapterAndTableContract() throws IOException {
         Properties props = loadProperties("application.properties");
-        assertTrue(props.containsKey("vaga.persistence.adapter"), "Base application.properties should define vaga.persistence.adapter");
+        assertEquals("mock", props.getProperty("vaga.persistence.adapter"),
+                "Base application.properties should default to the mock adapter");
+        assertEquals("VagaCertaTable", props.getProperty("vaga.persistence.table-name"),
+                "Base application.properties should define the persistence table");
     }
 
     @Test

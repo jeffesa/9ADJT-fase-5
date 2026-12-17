@@ -27,28 +27,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CleanArchitectureTest {
 
-    private static final Pattern FORBIDDEN_DOMAIN_IMPORTS = Pattern.compile(
-            "import\\s+(io\\.quarkus\\.|software\\.amazon\\.awssdk\\.|jakarta\\.ws\\.rs\\.|jakarta\\.servlet\\.|org\\.eclipse\\.microprofile\\.|jakarta\\.inject\\.)");
+    private static final Pattern FORBIDDEN_ARCHITECTURE_IMPORTS = Pattern.compile(
+            "^\\s*import\\s+(?:static\\s+)?(?:com\\.fiap\\.vagacerta\\.infra\\.|io\\.quarkus\\.|io\\.quarkiverse\\.amazonservices\\.|software\\.amazon\\.awssdk\\.|org\\.eclipse\\.microprofile\\.|(?:jakarta|javax)\\.(?:enterprise|inject|ws\\.rs|servlet)\\.|java\\.net\\.http\\.|okhttp(?:\\.|$)|org\\.apache\\.http\\.)",
+            Pattern.MULTILINE);
 
     @Test
-    void domainMustNotImportQuarkusAwsOrHttp() throws IOException {
-        Path domain = findDomainSources();
+    void domainAndApplicationMustNotImportInfrastructureFrameworksAwsOrHttp() throws IOException {
         List<String> violations = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(domain)) {
-            files.filter(path -> path.toString().endsWith(".java"))
-                    .forEach(path -> collectForbiddenImports(path, violations));
+        for (String packageName : List.of("domain", "application")) {
+            Path sources = findArchitectureSources(packageName);
+            try (Stream<Path> files = Files.walk(sources)) {
+                files.filter(path -> path.toString().endsWith(".java"))
+                        .forEach(path -> collectForbiddenImports(path, violations));
+            }
         }
-        assertTrue(violations.isEmpty(), "Domain sources import forbidden packages: " + violations);
+        assertTrue(violations.isEmpty(),
+                "Domain/application sources import forbidden packages: " + violations);
     }
 
     @Test
     void domainMustNotContainAdapters() throws IOException {
-        Path domain = findDomainSources();
+        Path domain = findArchitectureSources("domain");
         List<String> adapterFiles = new ArrayList<>();
         try (Stream<Path> files = Files.walk(domain)) {
             files.filter(path -> path.toString().endsWith(".java"))
                     .forEach(path -> {
-                        if (path.getFileName().toString().contains("Adapter")) {
+                        if (path.getFileName().toString().toLowerCase().contains("adapter")) {
                             adapterFiles.add(path.toString());
                         }
                     });
@@ -102,16 +106,16 @@ class CleanArchitectureTest {
         assertFalse(prod.containsKey("vaga.persistence.localstack.endpoint"));
     }
 
-    private static Path findDomainSources() throws IOException {
-        Path modulePath = Paths.get("src/main/java/com/fiap/vagacerta/domain");
-        Path rootPath = Paths.get("vaga-service/src/main/java/com/fiap/vagacerta/domain");
+    private static Path findArchitectureSources(String packageName) throws IOException {
+        Path modulePath = Paths.get("src/main/java/com/fiap/vagacerta", packageName);
+        Path rootPath = Paths.get("vaga-service/src/main/java/com/fiap/vagacerta", packageName);
         if (Files.isDirectory(modulePath)) {
             return modulePath;
         }
         if (Files.isDirectory(rootPath)) {
             return rootPath;
         }
-        throw new IOException("Domain sources not found at " + modulePath + " or " + rootPath);
+        throw new IOException("Architecture sources not found at " + modulePath + " or " + rootPath);
     }
 
     private static Properties loadProfileProperties(String name) throws IOException {
@@ -136,11 +140,11 @@ class CleanArchitectureTest {
         try {
             content = Files.readString(file);
         } catch (IOException exception) {
-            throw new IllegalStateException("Could not read domain source " + file, exception);
+            throw new IllegalStateException("Could not read architecture source " + file, exception);
         }
-        Matcher matcher = FORBIDDEN_DOMAIN_IMPORTS.matcher(content);
+        Matcher matcher = FORBIDDEN_ARCHITECTURE_IMPORTS.matcher(content);
         while (matcher.find()) {
-            violations.add(file + " -> " + matcher.group());
+            violations.add(file + " -> " + matcher.group().trim());
         }
     }
 }
