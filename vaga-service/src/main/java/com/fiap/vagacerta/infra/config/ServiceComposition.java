@@ -1,5 +1,10 @@
 package com.fiap.vagacerta.infra.config;
 
+import com.fiap.vagacerta.application.port.in.AuthenticationPort;
+import com.fiap.vagacerta.application.port.in.Principal;
+import com.fiap.vagacerta.application.port.out.AtomicOperation;
+import com.fiap.vagacerta.application.port.out.EventPublisher;
+import com.fiap.vagacerta.application.port.out.NotificationSender;
 import com.fiap.vagacerta.domain.PersistencePort;
 import com.fiap.vagacerta.infra.persistence.dynamodb.DynamoDbPersistenceAdapter;
 import com.fiap.vagacerta.infra.persistence.localstack.LocalStackPersistenceAdapter;
@@ -8,6 +13,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Default;
 import jakarta.enterprise.inject.Produces;
 import org.eclipse.microprofile.config.Config;
+
+import java.time.Clock;
 
 @ApplicationScoped
 public class ServiceComposition {
@@ -36,5 +43,37 @@ public class ServiceComposition {
             case "dynamodb" -> new DynamoDbPersistenceAdapter(region, tableName);
             default -> throw new IllegalArgumentException("Unknown persistence adapter: " + adapter);
         };
+    }
+
+    @Produces
+    Clock clock() {
+        return Clock.systemUTC();
+    }
+
+    @Produces
+    AtomicOperation atomicOperation() {
+        return new AtomicOperation() {
+            @Override
+            public <T> T execute(java.util.function.Supplier<T> work) {
+                return work.get();
+            }
+        };
+    }
+
+    @Produces
+    EventPublisher eventPublisher() {
+        return (eventId, eventType, payload) -> {
+        };
+    }
+
+    @Produces
+    NotificationSender notificationSender() {
+        return (notificationId, payload) -> {
+        };
+    }
+
+    @Produces
+    AuthenticationPort authenticationPort() {
+        return () -> new Principal("unknown-patient", "unknown-actor", "unknown-unit", false, false);
     }
 }
