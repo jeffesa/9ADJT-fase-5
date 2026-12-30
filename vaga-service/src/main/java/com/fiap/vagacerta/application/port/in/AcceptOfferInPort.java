@@ -5,9 +5,7 @@ public interface AcceptOfferInPort {
     AcceptOfferOutput execute(AcceptOfferCommand command);
 
     record AcceptOfferCommand(
-            String offerId,
-            String unitId,
-            String actorId
+            String offerId
     ) {}
 
     record AcceptOfferOutput(

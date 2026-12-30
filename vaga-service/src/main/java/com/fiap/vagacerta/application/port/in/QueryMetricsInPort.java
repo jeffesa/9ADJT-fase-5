@@ -7,8 +7,6 @@ public interface QueryMetricsInPort {
     QueryMetricsOutput execute(QueryMetricsCommand command);
 
     record QueryMetricsCommand(
-            String unitId,
-            String actorId,
             Instant from,
             Instant to
     ) {}

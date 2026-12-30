@@ -8,17 +8,11 @@ public interface OfferNextInPort {
 
     record OfferNextCommand(
             String slotId,
-            String unitId,
-            String actorId,
             Instant expiresAt
     ) {}
 
     record OfferNextOutput(
             String offerId,
-            String slotId,
-            String unitId,
-            String serviceId,
-            Instant expiresAt,
             String state
     ) {}
 }

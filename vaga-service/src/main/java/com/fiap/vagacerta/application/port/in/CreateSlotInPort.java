@@ -1,6 +1,5 @@
 package com.fiap.vagacerta.application.port.in;
 
-import com.fiap.vagacerta.domain.slot.LiberatedSlot;
 import com.fiap.vagacerta.domain.shared.Service;
 import com.fiap.vagacerta.domain.shared.Unit;
 import com.fiap.vagacerta.domain.shared.Window;
@@ -19,8 +18,6 @@ public interface CreateSlotInPort {
 
     record CreateSlotOutput(
             String slotId,
-            String unitId,
-            String serviceId,
             String state
     ) {}
 }

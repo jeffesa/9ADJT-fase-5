@@ -5,8 +5,7 @@ public interface ExpireOfferInPort {
     ExpireOfferOutput execute(ExpireOfferCommand command);
 
     record ExpireOfferCommand(
-            String offerId,
-            String actorId
+            String offerId
     ) {}
 
     record ExpireOfferOutput(

@@ -5,8 +5,7 @@ public interface DeclineOfferInPort {
     DeclineOfferOutput execute(DeclineOfferCommand command);
 
     record DeclineOfferCommand(
-            String offerId,
-            String actorId
+            String offerId
     ) {}
 
     record DeclineOfferOutput(

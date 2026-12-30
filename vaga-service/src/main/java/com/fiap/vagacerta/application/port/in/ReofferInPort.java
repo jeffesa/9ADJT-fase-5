@@ -5,14 +5,11 @@ public interface ReofferInPort {
     ReofferOutput execute(ReofferCommand command);
 
     record ReofferCommand(
-            String slotId,
-            String unitId,
-            String actorId
+            String slotId
     ) {}
 
     record ReofferOutput(
             String slotId,
-            String unitId,
             String state
     ) {}
 }

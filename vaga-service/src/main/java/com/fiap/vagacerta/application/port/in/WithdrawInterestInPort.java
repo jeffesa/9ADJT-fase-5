@@ -5,9 +5,7 @@ public interface WithdrawInterestInPort {
     WithdrawInterestOutput execute(WithdrawInterestCommand command);
 
     record WithdrawInterestCommand(
-            String interestId,
-            String unitId,
-            String actorId
+            String interestId
     ) {}
 
     record WithdrawInterestOutput(
