@@ -4,10 +4,13 @@ import com.fiap.vagacerta.application.port.out.OfferGateway;
 import com.fiap.vagacerta.domain.offer.SlotOffer;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
 public final class OfferExpirationService {
+    private static final Duration OFFER_WINDOW = Duration.ofMinutes(5);
     private final Clock clock;
     private final OfferGateway offerGateway;
     private final MatchingService matchingService;
@@ -22,13 +25,16 @@ public final class OfferExpirationService {
         if (limit < 1) {
             throw new IllegalArgumentException("limit must be positive");
         }
-        List<SlotOffer> expired = offerGateway.findExpiredByNow(clock.instant(), limit);
+        Instant now = clock.instant();
+        List<SlotOffer> expired = offerGateway.findExpiredByNow(now, limit);
         int processed = 0;
-        for (SlotOffer offer : expired) {
-            if (offer.isPending()) {
-                matchingService.expire(offer.offerId());
-                processed++;
+        for (SlotOffer offer : expired.stream().limit(limit).toList()) {
+            if (!offer.isPending()) {
+                continue;
             }
+            matchingService.expire(offer.offerId());
+            matchingService.reoffer(offer.slotId(), now.plus(OFFER_WINDOW));
+            processed++;
         }
         return processed;
     }
