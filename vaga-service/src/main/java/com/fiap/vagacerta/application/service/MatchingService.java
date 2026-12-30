@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -65,14 +66,23 @@ public final class MatchingService {
         if (!slot.isAvailable()) {
             throw new IllegalStateException("Slot is not available: " + slot.slotId());
         }
-        Set<String> offeredInterestIds = offerGateway.findBySlot(slot.slotId()).stream()
+        List<SlotOffer> previousOffers = offerGateway.findBySlot(slot.slotId());
+        Set<String> offeredInterestIds = previousOffers.stream()
                 .map(SlotOffer::interestId)
+                .collect(Collectors.toSet());
+        Set<String> offeredPatientIds = previousOffers.stream()
+                .map(SlotOffer::interestId)
+                .map(interestGateway::findById)
+                .flatMap(Optional::stream)
+                .map(WaitingInterest::patientId)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         List<WaitingInterest> candidates = interestGateway
                 .findCandidates(slot.unit().unitId(), slot.service().serviceCode(), slot.windows(), CANDIDATE_LIMIT)
                 .stream()
                 .filter(WaitingInterest::isWaiting)
                 .filter(candidate -> !offeredInterestIds.contains(candidate.interestId()))
+                .filter(candidate -> candidate.patientId() == null || !offeredPatientIds.contains(candidate.patientId()))
                 .filter(candidate -> matches(slot, candidate))
                 .sorted(Comparator.comparing(WaitingInterest::createdAt)
                         .thenComparing(WaitingInterest::interestId))

@@ -139,7 +139,7 @@ class MatchingUseCaseTest {
         new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
         new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-second")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-second", unit, service, List.of(window)));
 
         SlotOffer first = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
@@ -150,6 +150,27 @@ class MatchingUseCaseTest {
         assertEquals("OFFERED", slots.findById("slot-1").orElseThrow().state().name());
         assertEquals(3, publishedEvents);
         assertEquals(3, notifications);
+    }
+
+    @Test
+    void reofferSkipsAnotherInterestFromTheSamePatient() {
+        Service service = new Service("CONSULTATION", "Consultation");
+        Unit unit = new Unit("unit-1", "Unit 1");
+        Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(
+                new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-first")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-first")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-second", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-third")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-third", unit, service, List.of(window)));
+
+        SlotOffer first = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+        matching.decline(operatorPrincipal(), first.offerId());
+        SlotOffer second = matching.reoffer(operatorPrincipal(), "slot-1", NOW.plusSeconds(600));
+
+        assertEquals("interest-third", second.interestId());
     }
 
     @Test

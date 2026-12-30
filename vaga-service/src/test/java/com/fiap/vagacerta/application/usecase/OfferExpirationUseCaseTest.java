@@ -104,9 +104,9 @@ class OfferExpirationUseCaseTest {
             Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
             new CreateSlotUseCase(initialClock, slots, operatorAuth()).execute(
                     new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
+            new DeclareInterestUseCase(initialClock, interests, patientAuth("patient-1")).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
-            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
+            new DeclareInterestUseCase(initialClock, interests, patientAuth("patient-2")).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-2", unit, service, List.of(window)));
         }
 
@@ -116,7 +116,7 @@ class OfferExpirationUseCaseTest {
             Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
             new CreateSlotUseCase(initialClock, slots, operatorAuth()).execute(
                     new CreateSlotUseCase.CreateSlotCommand("slot-2", unit, service, List.of(window)));
-            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
+            new DeclareInterestUseCase(initialClock, interests, patientAuth("patient-3")).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-3", unit, service, List.of(window)));
         }
         private OfferExpirationService expirationService() {
@@ -128,8 +128,8 @@ class OfferExpirationUseCaseTest {
             return () -> operatorPrincipal();
         }
 
-        private AuthenticationPort patientAuth() {
-            return () -> new Principal("interest-first", "interest-first-actor", "unit-1", true, false);
+        private AuthenticationPort patientAuth(String patientId) {
+            return () -> new Principal(patientId, patientId + "-actor", "unit-1", true, false);
         }
 
         private Principal operatorPrincipal() {
