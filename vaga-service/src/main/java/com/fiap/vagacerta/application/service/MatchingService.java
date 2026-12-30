@@ -80,11 +80,12 @@ public final class MatchingService {
         List<WaitingInterest> candidates = interestGateway
                 .findCandidates(slot.unit().unitId(), slot.service().serviceCode(), slot.windows(), CANDIDATE_LIMIT)
                 .stream()
+                .limit(CANDIDATE_LIMIT)
                 .filter(WaitingInterest::isWaiting)
                 .filter(candidate -> !offeredInterestIds.contains(candidate.interestId()))
-                .filter(candidate -> candidate.patientId() == null || !offeredPatientIds.contains(candidate.patientId()))
+                .filter(candidate -> candidate.patientId() != null && !offeredPatientIds.contains(candidate.patientId()))
                 .filter(candidate -> matches(slot, candidate))
-                .sorted(Comparator.comparing(WaitingInterest::createdAt)
+                .sorted(Comparator.comparing(WaitingInterest::enteredAt)
                         .thenComparing(WaitingInterest::interestId))
                 .limit(CANDIDATE_LIMIT)
                 .toList();
@@ -117,6 +118,28 @@ public final class MatchingService {
 
     SlotOffer expireInternal(String offerId) {
         return atomicOperation.execute(() -> expireInternal(findOffer(offerId)));
+    }
+
+    SlotOffer expireAndReofferInternal(String offerId, Instant expiresAt) {
+        return atomicOperation.execute(() -> {
+            SlotOffer offer = findOffer(offerId);
+            if (!offer.isPending()) {
+                return offer;
+            }
+            offer.expire(clock);
+            restoreAfterPendingOffer(offer);
+            offerGateway.save(offer);
+            publish(offer, "OFFER_EXPIRED");
+            try {
+                return offerNextInternal(findSlot(offer.slotId()), expiresAt);
+            } catch (IllegalStateException exception) {
+                if (exception.getMessage() != null
+                        && exception.getMessage().startsWith("No compatible interest found for slot: ")) {
+                    return offer;
+                }
+                throw exception;
+            }
+        });
     }
 
     private SlotOffer expireInternal(SlotOffer offer) {

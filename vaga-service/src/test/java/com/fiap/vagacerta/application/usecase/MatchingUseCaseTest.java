@@ -242,6 +242,24 @@ class MatchingUseCaseTest {
     }
 
     @Test
+    void refusesWithdrawalWhileInterestHasPendingOffer() {
+        Service service = new Service("CONSULTATION", "Consultation");
+        Unit unit = new Unit("unit-1", "Unit 1");
+        Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(
+                new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-1")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
+        SlotOffer offer = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+
+        WithdrawInterestUseCase withdraw = new WithdrawInterestUseCase(interests, patientAuth("patient-1"));
+
+        assertThrows(IllegalStateException.class,
+                () -> withdraw.execute(new WithdrawInterestUseCase.WithdrawInterestCommand(offer.interestId())));
+        assertTrue(interests.findById(offer.interestId()).orElseThrow().isOffered());
+    }
+
+    @Test
     void concurrentOfferNextCallsCreateOnePendingOfferAndOneSetOfEffects() throws Exception {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");

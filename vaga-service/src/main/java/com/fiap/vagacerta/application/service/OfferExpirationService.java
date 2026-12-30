@@ -6,8 +6,10 @@ import com.fiap.vagacerta.domain.offer.SlotOffer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public final class OfferExpirationService {
     private static final Duration OFFER_WINDOW = Duration.ofMinutes(5);
@@ -27,13 +29,13 @@ public final class OfferExpirationService {
         }
         Instant now = clock.instant();
         List<SlotOffer> expired = offerGateway.findExpiredByNow(now, limit);
+        Set<String> processedSlots = new HashSet<>();
         int processed = 0;
-        for (SlotOffer offer : expired.stream().limit(limit).toList()) {
-            if (!offer.isPending()) {
+        for (SlotOffer offer : expired) {
+            if (!offer.isPending() || !processedSlots.add(offer.slotId())) {
                 continue;
             }
-            matchingService.expireInternal(offer.offerId());
-            matchingService.reofferInternal(offer.slotId(), now.plus(OFFER_WINDOW));
+            matchingService.expireAndReofferInternal(offer.offerId(), now.plus(OFFER_WINDOW));
             processed++;
         }
         return processed;

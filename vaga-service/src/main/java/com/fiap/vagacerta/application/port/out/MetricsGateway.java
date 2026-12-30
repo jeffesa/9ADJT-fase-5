@@ -11,7 +11,7 @@ public interface MetricsGateway {
     record MetricsOutput(
             long liberatedSlotsCount,
             long recoveredSlotsCount,
-            double rate,
+            Double rate,
             String cursor,
             boolean hasMore
     ) {}

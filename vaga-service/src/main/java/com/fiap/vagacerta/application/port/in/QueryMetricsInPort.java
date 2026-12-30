@@ -8,13 +8,19 @@ public interface QueryMetricsInPort {
 
     record QueryMetricsCommand(
             Instant from,
-            Instant to
-    ) {}
+            Instant to,
+            String cursor,
+            int limit
+    ) {
+        public QueryMetricsCommand(Instant from, Instant to) {
+            this(from, to, null, 100);
+        }
+    }
 
     record QueryMetricsOutput(
             long liberatedSlotsCount,
             long recoveredSlotsCount,
-            double rate,
+            Double rate,
             String cursor,
             boolean hasMore
     ) {}

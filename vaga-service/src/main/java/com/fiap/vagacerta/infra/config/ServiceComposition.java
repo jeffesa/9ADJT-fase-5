@@ -1,7 +1,6 @@
 package com.fiap.vagacerta.infra.config;
 
 import com.fiap.vagacerta.application.port.in.AuthenticationPort;
-import com.fiap.vagacerta.application.port.in.Principal;
 import com.fiap.vagacerta.application.port.out.AtomicOperation;
 import com.fiap.vagacerta.application.port.out.EventPublisher;
 import com.fiap.vagacerta.application.port.out.NotificationSender;
@@ -74,6 +73,8 @@ public class ServiceComposition {
 
     @Produces
     AuthenticationPort authenticationPort() {
-        return () -> new Principal("unknown-patient", "unknown-actor", "unknown-unit", false, false);
+        return () -> {
+            throw new IllegalStateException("Authenticated principal is required");
+        };
     }
 }

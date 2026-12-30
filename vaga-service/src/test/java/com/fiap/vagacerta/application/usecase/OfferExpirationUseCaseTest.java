@@ -41,7 +41,8 @@ class OfferExpirationUseCaseTest {
         SlotOffer original = context.initialMatching.offerNext(context.operatorPrincipal(), "slot-1", EXPIRES_AT);
         OfferExpirationService expiration = context.expirationService();
 
-        assertEquals(1, expiration.expirePendingOffers(1));
+        ExpireOffersBatchUseCase batchUseCase = new ExpireOffersBatchUseCase(expiration);
+        assertEquals(1, batchUseCase.execute(new ExpireOffersBatchUseCase.ExpireOffersBatchCommand(1)).processed());
 
         assertTrue(context.offers.findById(original.offerId()).orElseThrow().isExpired());
         SlotOffer replacement = context.offers.findPendingBySlot("slot-1").orElseThrow();
@@ -185,7 +186,7 @@ class OfferExpirationUseCaseTest {
                     .filter(WaitingInterest::isWaiting)
                     .filter(value -> value.unit().unitId().equals(unitId))
                     .filter(value -> value.service().serviceCode().equals(serviceCode))
-                    .sorted(Comparator.comparing(WaitingInterest::createdAt)
+                    .sorted(Comparator.comparing(WaitingInterest::enteredAt)
                             .thenComparing(WaitingInterest::interestId))
                     .limit(limit)
                     .toList();

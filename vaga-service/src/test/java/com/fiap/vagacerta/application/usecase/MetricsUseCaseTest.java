@@ -38,15 +38,30 @@ class MetricsUseCaseTest {
     @Test
     void preservesRateWhenNoSlotsWereLiberated() {
         FakeMetricsGateway gateway = new FakeMetricsGateway(
-                new MetricsGateway.MetricsOutput(0, 0, 0.0, null, false));
+                new MetricsGateway.MetricsOutput(0, 0, null, null, false));
 
         QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway, () -> new Principal("operator-patient", "operator", "unit-1", false, true))
                 .execute(new QueryMetricsInPort.QueryMetricsCommand(FROM, TO));
 
         assertEquals(0, output.liberatedSlotsCount());
         assertEquals(0, output.recoveredSlotsCount());
-        assertEquals(0.0, output.rate());
+        assertEquals(null, output.rate());
         assertFalse(output.hasMore());
+    }
+
+    @Test
+    void forwardsMetricsCursorAndPageLimit() {
+        FakeMetricsGateway gateway = new FakeMetricsGateway(
+                new MetricsGateway.MetricsOutput(10, 4, 0.4, "next-page", true));
+
+        QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway,
+                () -> new Principal("operator-patient", "operator", "unit-1", false, true))
+                .execute(new QueryMetricsInPort.QueryMetricsCommand(FROM, TO, "current-page", 25));
+
+        assertEquals("current-page", gateway.cursor);
+        assertEquals(25, gateway.limit);
+        assertEquals("next-page", output.cursor());
+        assertTrue(output.hasMore());
     }
 
     private static final class FakeMetricsGateway implements MetricsGateway {

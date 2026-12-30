@@ -24,7 +24,11 @@ public final class QueryMetricsUseCase implements QueryMetricsInPort {
         if (command.from() == null || command.to() == null || command.to().isBefore(command.from())) {
             throw new IllegalArgumentException("Metrics range is invalid");
         }
-        MetricsGateway.MetricsOutput output = metricsGateway.query(command.from(), command.to(), null, 100);
+        if (command.limit() < 1 || command.limit() > 100) {
+            throw new IllegalArgumentException("Metrics limit must be between 1 and 100");
+        }
+        MetricsGateway.MetricsOutput output = metricsGateway.query(
+                command.from(), command.to(), command.cursor(), command.limit());
         return new QueryMetricsOutput(output.liberatedSlotsCount(), output.recoveredSlotsCount(), output.rate(), output.cursor(), output.hasMore());
     }
 }

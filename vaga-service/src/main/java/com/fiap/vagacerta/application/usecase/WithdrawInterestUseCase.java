@@ -28,6 +28,9 @@ public final class WithdrawInterestUseCase implements WithdrawInterestInPort {
         if (!principal.patientId().equals(interest.patientId())) {
             throw new IllegalStateException("Authorization denied for withdraw interest");
         }
+        if (!interest.isWaiting()) {
+            throw new IllegalStateException("Interest cannot be withdrawn in state " + interest.state());
+        }
         interestGateway.delete(command.interestId());
         return new WithdrawInterestOutput(command.interestId(), "WITHDRAWN");
     }

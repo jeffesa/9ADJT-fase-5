@@ -122,6 +122,10 @@ public final class WaitingInterest {
         return createdAt;
     }
 
+    public Instant enteredAt() {
+        return createdAt;
+    }
+
     public Instant updatedAt() {
         return updatedAt;
     }
