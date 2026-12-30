@@ -32,8 +32,8 @@ public final class OfferExpirationService {
             if (!offer.isPending()) {
                 continue;
             }
-            matchingService.expire(offer.offerId());
-            matchingService.reoffer(offer.slotId(), now.plus(OFFER_WINDOW));
+            matchingService.expireInternal(offer.offerId());
+            matchingService.reofferInternal(offer.slotId(), now.plus(OFFER_WINDOW));
             processed++;
         }
         return processed;

@@ -12,6 +12,7 @@ import java.util.Objects;
 public final class WaitingInterest {
 
     private final String interestId;
+    private final String patientId;
     private final Unit unit;
     private final Service service;
     private final List<Window> windows;
@@ -19,8 +20,9 @@ public final class WaitingInterest {
     private Instant createdAt;
     private Instant updatedAt;
 
-    private WaitingInterest(String interestId, Unit unit, Service service, List<Window> windows, InterestState state, Instant createdAt, Instant updatedAt) {
+    private WaitingInterest(String interestId, String patientId, Unit unit, Service service, List<Window> windows, InterestState state, Instant createdAt, Instant updatedAt) {
         this.interestId = Objects.requireNonNull(interestId, "interestId cannot be null");
+        this.patientId = patientId;
         this.unit = Objects.requireNonNull(unit, "unit cannot be null");
         this.service = Objects.requireNonNull(service, "service cannot be null");
         this.windows = List.copyOf(Objects.requireNonNull(windows, "windows cannot be null"));
@@ -33,10 +35,14 @@ public final class WaitingInterest {
     }
 
     public static WaitingInterest create(String interestId, Unit unit, Service service, List<Window> windows, Clock clock) {
+        return create(interestId, null, unit, service, windows, clock);
+    }
+
+    public static WaitingInterest create(String interestId, String patientId, Unit unit, Service service, List<Window> windows, Clock clock) {
         Objects.requireNonNull(clock, "clock cannot be null");
         validateWindows(windows);
         Instant now = clock.instant();
-        return new WaitingInterest(interestId, unit, service, windows, InterestState.WAITING, now, now);
+        return new WaitingInterest(interestId, patientId, unit, service, windows, InterestState.WAITING, now, now);
     }
 
     public static void validateWindows(List<Window> windows) {
@@ -90,6 +96,10 @@ public final class WaitingInterest {
 
     public String interestId() {
         return interestId;
+    }
+
+    public String patientId() {
+        return patientId;
     }
 
     public Unit unit() {

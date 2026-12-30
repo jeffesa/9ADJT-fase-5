@@ -1,5 +1,7 @@
 package com.fiap.vagacerta.application.usecase;
 
+import com.fiap.vagacerta.application.port.in.AuthenticationPort;
+import com.fiap.vagacerta.application.port.in.Principal;
 import com.fiap.vagacerta.application.port.out.MetricsGateway;
 import com.fiap.vagacerta.application.port.in.QueryMetricsInPort;
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,7 @@ class MetricsUseCaseTest {
         FakeMetricsGateway gateway = new FakeMetricsGateway(
                 new MetricsGateway.MetricsOutput(7, 3, 0.75, "next-page", true));
 
-        QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway)
+        QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway, () -> new Principal("operator-patient", "operator", "unit-1", false, true))
                 .execute(new QueryMetricsInPort.QueryMetricsCommand(FROM, TO));
 
         assertEquals(FROM, gateway.from);
@@ -38,7 +40,7 @@ class MetricsUseCaseTest {
         FakeMetricsGateway gateway = new FakeMetricsGateway(
                 new MetricsGateway.MetricsOutput(0, 0, 0.0, null, false));
 
-        QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway)
+        QueryMetricsInPort.QueryMetricsOutput output = new QueryMetricsUseCase(gateway, () -> new Principal("operator-patient", "operator", "unit-1", false, true))
                 .execute(new QueryMetricsInPort.QueryMetricsCommand(FROM, TO));
 
         assertEquals(0, output.liberatedSlotsCount());

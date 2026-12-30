@@ -14,10 +14,6 @@ public final class DeclareInterestUseCase implements DeclareInterestInPort {
     private final InterestGateway interestGateway;
     private final AuthenticationPort authenticationPort;
 
-    public DeclareInterestUseCase(Clock clock, InterestGateway interestGateway) {
-        this(clock, interestGateway, AuthenticationContext.ALLOW_ALL);
-    }
-
     public DeclareInterestUseCase(Clock clock, InterestGateway interestGateway, AuthenticationPort authenticationPort) {
         this.clock = Objects.requireNonNull(clock, "clock cannot be null");
         this.interestGateway = Objects.requireNonNull(interestGateway, "interestGateway cannot be null");
@@ -30,7 +26,7 @@ public final class DeclareInterestUseCase implements DeclareInterestInPort {
         Principal principal = AuthenticationContext.resolve(authenticationPort);
         AuthenticationContext.requirePatient(principal, "declare interest");
         AuthenticationContext.requireUnit(principal, command.unit().unitId(), "declare interest");
-        WaitingInterest interest = WaitingInterest.create(command.interestId(), command.unit(), command.service(), command.windows(), clock);
+        WaitingInterest interest = WaitingInterest.create(command.interestId(), principal.patientId(), command.unit(), command.service(), command.windows(), clock);
         interestGateway.save(interest);
         return new DeclareInterestOutput(interest.interestId(), interest.state().name());
     }

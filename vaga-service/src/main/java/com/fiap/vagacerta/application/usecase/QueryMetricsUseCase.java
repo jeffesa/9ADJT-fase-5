@@ -11,10 +11,6 @@ public final class QueryMetricsUseCase implements QueryMetricsInPort {
     private final MetricsGateway metricsGateway;
     private final AuthenticationPort authenticationPort;
 
-    public QueryMetricsUseCase(MetricsGateway metricsGateway) {
-        this(metricsGateway, AuthenticationContext.ALLOW_ALL);
-    }
-
     public QueryMetricsUseCase(MetricsGateway metricsGateway, AuthenticationPort authenticationPort) {
         this.metricsGateway = Objects.requireNonNull(metricsGateway, "metricsGateway cannot be null");
         this.authenticationPort = Objects.requireNonNull(authenticationPort, "authenticationPort cannot be null");

@@ -6,8 +6,6 @@ import com.fiap.vagacerta.application.port.in.Principal;
 import java.util.Objects;
 
 final class AuthenticationContext {
-    static final AuthenticationPort ALLOW_ALL = () -> new Principal("legacy-patient", "legacy-actor", "*", true, true);
-
     private AuthenticationContext() {
     }
 

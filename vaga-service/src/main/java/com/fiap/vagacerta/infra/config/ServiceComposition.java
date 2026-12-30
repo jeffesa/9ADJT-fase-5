@@ -54,7 +54,7 @@ public class ServiceComposition {
     AtomicOperation atomicOperation() {
         return new AtomicOperation() {
             @Override
-            public <T> T execute(java.util.function.Supplier<T> work) {
+            public synchronized <T> T execute(java.util.function.Supplier<T> work) {
                 return work.get();
             }
         };

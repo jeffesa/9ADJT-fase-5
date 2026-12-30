@@ -12,10 +12,6 @@ public final class ExpireOfferUseCase implements ExpireOfferInPort {
     private final MatchingService matchingService;
     private final AuthenticationPort authenticationPort;
 
-    public ExpireOfferUseCase(MatchingService matchingService) {
-        this(matchingService, AuthenticationContext.ALLOW_ALL);
-    }
-
     public ExpireOfferUseCase(MatchingService matchingService, AuthenticationPort authenticationPort) {
         this.matchingService = Objects.requireNonNull(matchingService, "matchingService cannot be null");
         this.authenticationPort = Objects.requireNonNull(authenticationPort, "authenticationPort cannot be null");
@@ -26,7 +22,7 @@ public final class ExpireOfferUseCase implements ExpireOfferInPort {
         Objects.requireNonNull(command, "command cannot be null");
         Principal principal = AuthenticationContext.resolve(authenticationPort);
         AuthenticationContext.requireOperator(principal, "expire offer");
-        SlotOffer offer = matchingService.expire(command.offerId());
+        SlotOffer offer = matchingService.expire(principal, command.offerId());
         return new ExpireOfferOutput(offer.offerId(), offer.state().name());
     }
 }

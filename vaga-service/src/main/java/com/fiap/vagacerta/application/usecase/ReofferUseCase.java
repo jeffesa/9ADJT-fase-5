@@ -16,10 +16,6 @@ public final class ReofferUseCase implements ReofferInPort {
     private final MatchingService matchingService;
     private final AuthenticationPort authenticationPort;
 
-    public ReofferUseCase(Clock clock, MatchingService matchingService) {
-        this(clock, matchingService, AuthenticationContext.ALLOW_ALL);
-    }
-
     public ReofferUseCase(Clock clock, MatchingService matchingService, AuthenticationPort authenticationPort) {
         this.clock = Objects.requireNonNull(clock, "clock cannot be null");
         this.matchingService = Objects.requireNonNull(matchingService, "matchingService cannot be null");
@@ -31,7 +27,7 @@ public final class ReofferUseCase implements ReofferInPort {
         Objects.requireNonNull(command, "command cannot be null");
         Principal principal = AuthenticationContext.resolve(authenticationPort);
         AuthenticationContext.requireOperator(principal, "reoffer");
-        SlotOffer offer = matchingService.reoffer(command.slotId(), clock.instant().plus(OFFER_WINDOW));
+        SlotOffer offer = matchingService.reoffer(principal, command.slotId(), clock.instant().plus(OFFER_WINDOW));
         return new ReofferOutput(offer.slotId(), offer.state().name());
     }
 }

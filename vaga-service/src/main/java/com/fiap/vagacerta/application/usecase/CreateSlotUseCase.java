@@ -14,10 +14,6 @@ public final class CreateSlotUseCase implements CreateSlotInPort {
     private final SlotGateway slotGateway;
     private final AuthenticationPort authenticationPort;
 
-    public CreateSlotUseCase(Clock clock, SlotGateway slotGateway) {
-        this(clock, slotGateway, AuthenticationContext.ALLOW_ALL);
-    }
-
     public CreateSlotUseCase(Clock clock, SlotGateway slotGateway, AuthenticationPort authenticationPort) {
         this.clock = Objects.requireNonNull(clock, "clock cannot be null");
         this.slotGateway = Objects.requireNonNull(slotGateway, "slotGateway cannot be null");

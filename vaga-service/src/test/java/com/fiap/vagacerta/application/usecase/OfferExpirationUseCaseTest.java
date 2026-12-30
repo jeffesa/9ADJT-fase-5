@@ -1,5 +1,7 @@
 package com.fiap.vagacerta.application.usecase;
 
+import com.fiap.vagacerta.application.port.in.AuthenticationPort;
+import com.fiap.vagacerta.application.port.in.Principal;
 import com.fiap.vagacerta.application.port.out.AtomicOperation;
 import com.fiap.vagacerta.application.port.out.InterestGateway;
 import com.fiap.vagacerta.application.port.out.OfferGateway;
@@ -36,7 +38,7 @@ class OfferExpirationUseCaseTest {
     void expiresOfferAtBoundaryAndReoffersNextInterest() {
         TestContext context = new TestContext();
         context.createSlotAndInterests();
-        SlotOffer original = context.initialMatching.offerNext("slot-1", EXPIRES_AT);
+        SlotOffer original = context.initialMatching.offerNext(context.operatorPrincipal(), "slot-1", EXPIRES_AT);
         OfferExpirationService expiration = context.expirationService();
 
         assertEquals(1, expiration.expirePendingOffers(1));
@@ -49,10 +51,24 @@ class OfferExpirationUseCaseTest {
     }
 
     @Test
+    void expirationProcessesOnlyOneOfTwoExpiredOffersWhenLimitIsOne() {
+        TestContext context = new TestContext();
+        context.createSlotAndInterests();
+        context.createSecondSlotAndInterest();
+        SlotOffer first = context.initialMatching.offerNext(context.operatorPrincipal(), "slot-1", EXPIRES_AT);
+        SlotOffer second = context.initialMatching.offerNext(context.operatorPrincipal(), "slot-2", EXPIRES_AT);
+
+        assertEquals(1, context.expirationService().expirePendingOffers(1));
+
+        assertEquals(1, List.of(first, second).stream().filter(offer -> offer.isExpired()).count());
+        assertEquals(1, List.of(first, second).stream().filter(offer -> offer.isPending()).count());
+        assertEquals(1, context.offers.lastLimit);
+    }
+    @Test
     void repeatedExecutionIsIdempotentAndRespectsBatchLimit() {
         TestContext context = new TestContext();
         context.createSlotAndInterests();
-        SlotOffer original = context.initialMatching.offerNext("slot-1", EXPIRES_AT);
+        SlotOffer original = context.initialMatching.offerNext(context.operatorPrincipal(), "slot-1", EXPIRES_AT);
         OfferExpirationService expiration = context.expirationService();
 
         assertEquals(1, expiration.expirePendingOffers(1));
@@ -86,18 +102,39 @@ class OfferExpirationUseCaseTest {
             Service service = new Service("CONSULTATION", "Consultation");
             Unit unit = new Unit("unit-1", "Unit 1");
             Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-            new CreateSlotUseCase(initialClock, slots).execute(
+            new CreateSlotUseCase(initialClock, slots, operatorAuth()).execute(
                     new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-            new DeclareInterestUseCase(initialClock, interests).execute(
+            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
-            new DeclareInterestUseCase(initialClock, interests).execute(
+            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-2", unit, service, List.of(window)));
         }
 
+        private void createSecondSlotAndInterest() {
+            Service service = new Service("CONSULTATION", "Consultation");
+            Unit unit = new Unit("unit-1", "Unit 1");
+            Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+            new CreateSlotUseCase(initialClock, slots, operatorAuth()).execute(
+                    new CreateSlotUseCase.CreateSlotCommand("slot-2", unit, service, List.of(window)));
+            new DeclareInterestUseCase(initialClock, interests, patientAuth()).execute(
+                    new DeclareInterestUseCase.DeclareInterestCommand("interest-3", unit, service, List.of(window)));
+        }
         private OfferExpirationService expirationService() {
             return new OfferExpirationService(expirationClock, offers, matchingService(expirationClock));
         }
 
+
+        private AuthenticationPort operatorAuth() {
+            return () -> operatorPrincipal();
+        }
+
+        private AuthenticationPort patientAuth() {
+            return () -> new Principal("interest-first", "interest-first-actor", "unit-1", true, false);
+        }
+
+        private Principal operatorPrincipal() {
+            return new Principal("operator-patient", "operator", "unit-1", false, true);
+        }
         private MatchingService matchingService(Clock clock) {
             return new MatchingService(clock, slots, interests, offers,
                     new AtomicOperation() {

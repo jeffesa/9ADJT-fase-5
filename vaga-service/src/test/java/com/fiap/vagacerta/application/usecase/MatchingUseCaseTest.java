@@ -1,5 +1,7 @@
 package com.fiap.vagacerta.application.usecase;
 
+import com.fiap.vagacerta.application.port.in.AuthenticationPort;
+import com.fiap.vagacerta.application.port.in.Principal;
 import com.fiap.vagacerta.application.port.out.AtomicOperation;
 import com.fiap.vagacerta.application.port.out.InterestGateway;
 import com.fiap.vagacerta.application.port.out.OfferGateway;
@@ -21,8 +23,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -50,11 +58,11 @@ class MatchingUseCaseTest {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-late", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-late", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
 
-        OfferNextUseCase offerNext = new OfferNextUseCase(matching);
+        OfferNextUseCase offerNext = new OfferNextUseCase(matching, operatorAuth());
         OfferNextUseCase.OfferNextOutput offered = offerNext.execute(
                 new OfferNextUseCase.OfferNextCommand("slot-1", NOW.plusSeconds(300)));
 
@@ -63,9 +71,9 @@ class MatchingUseCaseTest {
         assertEquals(UUID.nameUUIDFromBytes("slot-1:interest-first".getBytes(StandardCharsets.UTF_8)).toString(), offered.offerId());
         assertEquals("OFFERED", slots.findById("slot-1").orElseThrow().state().name());
 
-        AcceptOfferUseCase.AcceptOfferOutput accepted = new AcceptOfferUseCase(matching)
+        AcceptOfferUseCase.AcceptOfferOutput accepted = new AcceptOfferUseCase(matching, patientAuth("interest-first"))
                 .execute(new AcceptOfferUseCase.AcceptOfferCommand(offered.offerId()));
-        AcceptOfferUseCase.AcceptOfferOutput repeated = new AcceptOfferUseCase(matching)
+        AcceptOfferUseCase.AcceptOfferOutput repeated = new AcceptOfferUseCase(matching, patientAuth("interest-first"))
                 .execute(new AcceptOfferUseCase.AcceptOfferCommand(offered.offerId()));
         assertEquals("ACCEPTED", accepted.state());
         assertEquals(accepted, repeated);
@@ -79,9 +87,9 @@ class MatchingUseCaseTest {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
-        String offerId = new OfferNextUseCase(matching).execute(
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
+        String offerId = new OfferNextUseCase(matching, operatorAuth()).execute(
                 new OfferNextUseCase.OfferNextCommand("slot-1", NOW.plusSeconds(300))).offerId();
 
         // The batch service uses the same deterministic clock; the direct use case proves the boundary contract.
@@ -95,13 +103,13 @@ class MatchingUseCaseTest {
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
         Window outsideWindow = new Window(NOW.plusSeconds(9000), NOW.plusSeconds(10000));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("wrong-service", unit, otherService, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("outside-window", unit, service, List.of(outsideWindow)));
 
-        assertThrows(IllegalStateException.class, () -> matching.offerNext("slot-1", NOW.plusSeconds(300)));
+        assertThrows(IllegalStateException.class, () -> matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300)));
         assertEquals(100, interests.lastLimit);
     }
 
@@ -110,12 +118,12 @@ class MatchingUseCaseTest {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
 
-        SlotOffer first = matching.offerNext("slot-1", NOW.plusSeconds(300));
-        SlotOffer repeated = matching.offerNext("slot-1", NOW.plusSeconds(600));
+        SlotOffer first = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+        SlotOffer repeated = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(600));
 
         assertEquals(first, repeated);
         assertEquals(1, offers.findBySlot("slot-1").size());
@@ -128,15 +136,15 @@ class MatchingUseCaseTest {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-second", unit, service, List.of(window)));
 
-        SlotOffer first = matching.offerNext("slot-1", NOW.plusSeconds(300));
-        matching.decline(first.offerId());
-        SlotOffer second = matching.reoffer("slot-1", NOW.plusSeconds(600));
+        SlotOffer first = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+        matching.decline(operatorPrincipal(), first.offerId());
+        SlotOffer second = matching.reoffer(operatorPrincipal(), "slot-1", NOW.plusSeconds(600));
 
         assertEquals("interest-second", second.interestId());
         assertEquals("OFFERED", slots.findById("slot-1").orElseThrow().state().name());
@@ -149,10 +157,10 @@ class MatchingUseCaseTest {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
-        new DeclareInterestUseCase(clock, interests).execute(
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                 new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
-        SlotOffer offer = matching.offerNext("slot-1", NOW.plusSeconds(300));
+        SlotOffer offer = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
         MatchingService expiredMatching = new MatchingService(Clock.fixed(NOW.plusSeconds(300), ZoneOffset.UTC), slots, interests, offers,
                 new AtomicOperation() {
                     @Override
@@ -161,8 +169,8 @@ class MatchingUseCaseTest {
                     }
                 }, (id, type, payload) -> publishedEvents++, (id, payload) -> notifications++);
 
-        expiredMatching.expire(offer.offerId());
-        expiredMatching.expire(offer.offerId());
+        expiredMatching.expire(operatorPrincipal(), offer.offerId());
+        expiredMatching.expire(operatorPrincipal(), offer.offerId());
 
         assertTrue(offers.findById(offer.offerId()).orElseThrow().isExpired());
         assertEquals("AVAILABLE", slots.findById("slot-1").orElseThrow().state().name());
@@ -172,20 +180,118 @@ class MatchingUseCaseTest {
     }
 
     @Test
+    void rejectsOperatorFromAnotherUnitBeforeOffering() {
+        Service service = new Service("CONSULTATION", "Consultation");
+        Unit unit = new Unit("unit-1", "Unit 1");
+        Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(
+                new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-1")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
+
+        Principal unauthorizedOperator = new Principal("operator-patient", "operator", "unit-2", false, true);
+
+        assertThrows(IllegalStateException.class,
+                () -> matching.offerNext(unauthorizedOperator, "slot-1", NOW.plusSeconds(300)));
+        assertEquals(0, offers.findBySlot("slot-1").size());
+    }
+
+    @Test
+    void rejectsPatientWhoDoesNotOwnOfferInterest() {
+        Service service = new Service("CONSULTATION", "Consultation");
+        Unit unit = new Unit("unit-1", "Unit 1");
+        Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(
+                new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("patient-1")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-1", unit, service, List.of(window)));
+        SlotOffer offer = matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+        Principal unauthorizedPatient = new Principal("patient-2", "patient-2-actor", "unit-1", true, false);
+
+        assertThrows(IllegalStateException.class,
+                () -> matching.accept(unauthorizedPatient, offer.offerId()));
+        assertTrue(offers.findById(offer.offerId()).orElseThrow().isPending());
+    }
+
+    @Test
+    void requiresAuthenticationPortForUseCaseConstruction() {
+        assertThrows(NullPointerException.class, () -> new CreateSlotUseCase(clock, slots, null));
+        assertThrows(NullPointerException.class, () -> new OfferNextUseCase(matching, null));
+        assertThrows(NullPointerException.class, () -> new AcceptOfferUseCase(matching, null));
+    }
+
+    @Test
+    void concurrentOfferNextCallsCreateOnePendingOfferAndOneSetOfEffects() throws Exception {
+        Service service = new Service("CONSULTATION", "Consultation");
+        Unit unit = new Unit("unit-1", "Unit 1");
+        Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(
+                new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
+                new DeclareInterestUseCase.DeclareInterestCommand("interest-first", unit, service, List.of(window)));
+
+        AtomicInteger concurrentEvents = new AtomicInteger();
+        AtomicInteger concurrentNotifications = new AtomicInteger();
+        AtomicOperation serialized = new AtomicOperation() {
+            @Override
+            public synchronized <T> T execute(java.util.function.Supplier<T> work) {
+                return work.get();
+            }
+        };
+        MatchingService concurrent = new MatchingService(clock, slots, interests, offers, serialized,
+                (id, type, payload) -> concurrentEvents.incrementAndGet(),
+                (id, payload) -> concurrentNotifications.incrementAndGet());
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Future<SlotOffer> first = executor.submit(() -> {
+                start.await();
+                return concurrent.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+            });
+            Future<SlotOffer> second = executor.submit(() -> {
+                start.await();
+                return concurrent.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
+            });
+            start.countDown();
+            SlotOffer firstOffer = first.get(5, TimeUnit.SECONDS);
+            SlotOffer secondOffer = second.get(5, TimeUnit.SECONDS);
+
+            assertEquals(firstOffer, secondOffer);
+            assertEquals(1, offers.findBySlot("slot-1").stream().filter(SlotOffer::isPending).count());
+            assertEquals(1, concurrentEvents.get());
+            assertEquals(1, concurrentNotifications.get());
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+    @Test
     void candidateQueryNeverReceivesMoreThanOneHundred() {
         Service service = new Service("CONSULTATION", "Consultation");
         Unit unit = new Unit("unit-1", "Unit 1");
         Window window = new Window(NOW.plusSeconds(3600), NOW.plusSeconds(7200));
-        new CreateSlotUseCase(clock, slots).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
+        new CreateSlotUseCase(clock, slots, operatorAuth()).execute(new CreateSlotUseCase.CreateSlotCommand("slot-1", unit, service, List.of(window)));
         for (int index = 0; index < 101; index++) {
-            new DeclareInterestUseCase(clock, interests).execute(
+            new DeclareInterestUseCase(clock, interests, patientAuth("interest-first")).execute(
                     new DeclareInterestUseCase.DeclareInterestCommand("interest-" + index, unit, service, List.of(window)));
         }
 
-        matching.offerNext("slot-1", NOW.plusSeconds(300));
+        matching.offerNext(operatorPrincipal(), "slot-1", NOW.plusSeconds(300));
 
         assertEquals(100, interests.lastLimit);
     }
+
+    private AuthenticationPort operatorAuth() {
+        return () -> operatorPrincipal();
+    }
+
+    private AuthenticationPort patientAuth(String patientId) {
+        return () -> new Principal(patientId, patientId + "-actor", "unit-1", true, false);
+    }
+
+    private static Principal operatorPrincipal() {
+        return new Principal("operator-patient", "operator", "unit-1", false, true);
+    }
+
 
     private static final class FakeSlotGateway implements SlotGateway {
         private final Map<String, LiberatedSlot> values = new HashMap<>();

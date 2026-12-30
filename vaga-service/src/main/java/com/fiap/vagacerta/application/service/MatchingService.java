@@ -1,5 +1,6 @@
 package com.fiap.vagacerta.application.service;
 
+import com.fiap.vagacerta.application.port.in.Principal;
 import com.fiap.vagacerta.application.port.out.AtomicOperation;
 import com.fiap.vagacerta.application.port.out.EventPublisher;
 import com.fiap.vagacerta.application.port.out.InterestGateway;
@@ -43,105 +44,179 @@ public final class MatchingService {
         this.notificationSender = Objects.requireNonNull(notificationSender, "notificationSender cannot be null");
     }
 
-    public SlotOffer offerNext(String slotId, Instant expiresAt) {
+    public SlotOffer offerNext(Principal principal, String slotId, Instant expiresAt) {
+        requireOperator(principal, "offer next");
         return atomicOperation.execute(() -> {
-            SlotOffer pending = offerGateway.findPendingBySlot(slotId).orElse(null);
-            if (pending != null) {
-                return pending;
-            }
-            LiberatedSlot slot = slotGateway.findById(slotId)
-                    .orElseThrow(() -> new IllegalArgumentException("Slot not found: " + slotId));
-            if (!slot.isAvailable()) {
-                throw new IllegalStateException("Slot is not available: " + slotId);
-            }
-            Set<String> offeredInterestIds = offerGateway.findBySlot(slotId).stream()
-                    .map(SlotOffer::interestId)
-                    .collect(Collectors.toSet());
-            List<WaitingInterest> candidates = interestGateway
-                    .findCandidates(slot.unit().unitId(), slot.service().serviceCode(), slot.windows(), CANDIDATE_LIMIT)
-                    .stream()
-                    .filter(WaitingInterest::isWaiting)
-                    .filter(candidate -> !offeredInterestIds.contains(candidate.interestId()))
-                    .filter(candidate -> matches(slot, candidate))
-                    .sorted(Comparator.comparing(WaitingInterest::createdAt)
-                            .thenComparing(WaitingInterest::interestId))
-                    .limit(CANDIDATE_LIMIT)
-                    .toList();
-            if (candidates.isEmpty()) {
-                throw new IllegalStateException("No compatible interest found for slot: " + slotId);
-            }
-            WaitingInterest interest = candidates.get(0);
-            String offerId = UUID.nameUUIDFromBytes((slotId + ":" + interest.interestId()).getBytes(StandardCharsets.UTF_8)).toString();
-            if (offerGateway.findById(offerId).isPresent()) {
-                throw new IllegalStateException("Offer already exists: " + offerId);
-            }
-            SlotOffer offer = SlotOffer.create(offerId, interest.interestId(), slot, expiresAt, clock);
-            slot.offer(clock);
-            interest.offer(clock);
-            slotGateway.save(slot);
+            LiberatedSlot slot = findSlot(slotId);
+            requireUnit(principal, slot.unit().unitId(), "offer next");
+            return offerNextInternal(slot, expiresAt);
+        });
+    }
+
+    SlotOffer offerNextInternal(String slotId, Instant expiresAt) {
+        return atomicOperation.execute(() -> offerNextInternal(findSlot(slotId), expiresAt));
+    }
+
+    private SlotOffer offerNextInternal(LiberatedSlot slot, Instant expiresAt) {
+        SlotOffer pending = offerGateway.findPendingBySlot(slot.slotId()).orElse(null);
+        if (pending != null) {
+            return pending;
+        }
+        if (!slot.isAvailable()) {
+            throw new IllegalStateException("Slot is not available: " + slot.slotId());
+        }
+        Set<String> offeredInterestIds = offerGateway.findBySlot(slot.slotId()).stream()
+                .map(SlotOffer::interestId)
+                .collect(Collectors.toSet());
+        List<WaitingInterest> candidates = interestGateway
+                .findCandidates(slot.unit().unitId(), slot.service().serviceCode(), slot.windows(), CANDIDATE_LIMIT)
+                .stream()
+                .filter(WaitingInterest::isWaiting)
+                .filter(candidate -> !offeredInterestIds.contains(candidate.interestId()))
+                .filter(candidate -> matches(slot, candidate))
+                .sorted(Comparator.comparing(WaitingInterest::createdAt)
+                        .thenComparing(WaitingInterest::interestId))
+                .limit(CANDIDATE_LIMIT)
+                .toList();
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("No compatible interest found for slot: " + slot.slotId());
+        }
+        WaitingInterest interest = candidates.get(0);
+        String offerId = UUID.nameUUIDFromBytes((slot.slotId() + ":" + interest.interestId()).getBytes(StandardCharsets.UTF_8)).toString();
+        if (offerGateway.findById(offerId).isPresent()) {
+            throw new IllegalStateException("Offer already exists: " + offerId);
+        }
+        SlotOffer offer = SlotOffer.create(offerId, interest.interestId(), slot, expiresAt, clock);
+        slot.offer(clock);
+        interest.offer(clock);
+        slotGateway.save(slot);
+        interestGateway.save(interest);
+        offerGateway.save(offer);
+        publish(offer, "OFFER_CREATED");
+        return offer;
+    }
+
+    public SlotOffer expire(Principal principal, String offerId) {
+        requireOperator(principal, "expire offer");
+        return atomicOperation.execute(() -> {
+            SlotOffer offer = findOffer(offerId);
+            authorizeOffer(principal, offer, "expire offer");
+            return expireInternal(offer);
+        });
+    }
+
+    SlotOffer expireInternal(String offerId) {
+        return atomicOperation.execute(() -> expireInternal(findOffer(offerId)));
+    }
+
+    private SlotOffer expireInternal(SlotOffer offer) {
+        if (!offer.isPending()) {
+            return offer;
+        }
+        offer.expire(clock);
+        restoreAfterPendingOffer(offer);
+        offerGateway.save(offer);
+        publish(offer, "OFFER_EXPIRED");
+        return offer;
+    }
+
+    public SlotOffer accept(Principal principal, String offerId) {
+        requirePatientOrOperator(principal, "accept offer");
+        return atomicOperation.execute(() -> {
+            SlotOffer offer = findOffer(offerId);
+            authorizeOffer(principal, offer, "accept offer");
+            return acceptInternal(offer);
+        });
+    }
+
+    private SlotOffer acceptInternal(SlotOffer offer) {
+        if (offer.isAccepted()) {
+            return offer;
+        }
+        offer.accept(clock);
+        LiberatedSlot slot = offer.slot();
+        slot.recover(clock);
+        slotGateway.save(slot);
+        WaitingInterest interest = findInterest(offer);
+        if (interest != null && interest.isOffered()) {
+            interest.fulfill(clock);
             interestGateway.save(interest);
-            offerGateway.save(offer);
-            publish(offer, "OFFER_CREATED");
-            return offer;
-        });
+        }
+        offerGateway.save(offer);
+        publish(offer, "OFFER_ACCEPTED");
+        return offer;
     }
 
-    public SlotOffer expire(String offerId) {
+    public SlotOffer decline(Principal principal, String offerId) {
+        requirePatientOrOperator(principal, "decline offer");
         return atomicOperation.execute(() -> {
             SlotOffer offer = findOffer(offerId);
-            if (!offer.isPending()) {
-                return offer;
-            }
-            offer.expire(clock);
-            restoreAfterPendingOffer(offer);
-            offerGateway.save(offer);
-            publish(offer, "OFFER_EXPIRED");
-            return offer;
+            authorizeOffer(principal, offer, "decline offer");
+            return declineInternal(offer);
         });
     }
 
-    public SlotOffer accept(String offerId) {
+    private SlotOffer declineInternal(SlotOffer offer) {
+        if (offer.isDeclined()) {
+            return offer;
+        }
+        offer.decline(clock);
+        restoreAfterPendingOffer(offer);
+        offerGateway.save(offer);
+        publish(offer, "OFFER_DECLINED");
+        return offer;
+    }
+
+    public SlotOffer reoffer(Principal principal, String slotId, Instant expiresAt) {
+        requireOperator(principal, "reoffer");
         return atomicOperation.execute(() -> {
-            SlotOffer offer = findOffer(offerId);
-            if (offer.isAccepted()) {
-                return offer;
-            }
-            offer.accept(clock);
-            LiberatedSlot slot = offer.slot();
-            slot.recover(clock);
-            slotGateway.save(slot);
-            WaitingInterest interest = findInterest(offer);
-            if (interest != null && interest.isOffered()) {
-                interest.fulfill(clock);
-                interestGateway.save(interest);
-            }
-            offerGateway.save(offer);
-            publish(offer, "OFFER_ACCEPTED");
-            return offer;
+            LiberatedSlot slot = findSlot(slotId);
+            requireUnit(principal, slot.unit().unitId(), "reoffer");
+            return offerNextInternal(slot, expiresAt);
         });
     }
 
-    public SlotOffer decline(String offerId) {
-        return atomicOperation.execute(() -> {
-            SlotOffer offer = findOffer(offerId);
-            if (offer.isDeclined()) {
-                return offer;
-            }
-            offer.decline(clock);
-            restoreAfterPendingOffer(offer);
-            offerGateway.save(offer);
-            publish(offer, "OFFER_DECLINED");
-            return offer;
-        });
+    SlotOffer reofferInternal(String slotId, Instant expiresAt) {
+        return offerNextInternal(slotId, expiresAt);
     }
 
-    public SlotOffer reoffer(String slotId, Instant expiresAt) {
-        return offerNext(slotId, expiresAt);
+    private LiberatedSlot findSlot(String slotId) {
+        return slotGateway.findById(slotId)
+                .orElseThrow(() -> new IllegalArgumentException("Slot not found: " + slotId));
     }
 
     private SlotOffer findOffer(String offerId) {
         return offerGateway.findById(offerId)
                 .orElseThrow(() -> new IllegalArgumentException("Offer not found: " + offerId));
+    }
+
+    private void authorizeOffer(Principal principal, SlotOffer offer, String operation) {
+        requireUnit(principal, offer.slot().unit().unitId(), operation);
+        WaitingInterest interest = findInterest(offer);
+        if (principal.actorIsPatient()
+                && (interest == null || !principal.patientId().equals(interest.patientId()))) {
+            throw new IllegalStateException("Authorization denied for " + operation);
+        }
+    }
+
+    private static void requireOperator(Principal principal, String operation) {
+        Objects.requireNonNull(principal, "principal cannot be null");
+        if (!principal.operator()) {
+            throw new IllegalStateException("Authorization denied for " + operation);
+        }
+    }
+
+    private static void requirePatientOrOperator(Principal principal, String operation) {
+        Objects.requireNonNull(principal, "principal cannot be null");
+        if (!principal.actorIsPatient() && !principal.operator()) {
+            throw new IllegalStateException("Authorization denied for " + operation);
+        }
+    }
+
+    private static void requireUnit(Principal principal, String unitId, String operation) {
+        if (!"*".equals(principal.unitId()) && !principal.unitId().equals(unitId)) {
+            throw new IllegalStateException("Authorization denied for " + operation);
+        }
     }
 
     private void restoreAfterPendingOffer(SlotOffer offer) {
