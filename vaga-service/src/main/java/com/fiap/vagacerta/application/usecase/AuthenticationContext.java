@@ -32,7 +32,7 @@ final class AuthenticationContext {
     }
 
     static void requireUnit(Principal principal, String unitId, String operation) {
-        if (!"*".equals(principal.unitId()) && !principal.unitId().equals(unitId)) {
+        if (!principal.unitId().equals(unitId)) {
             throw new IllegalStateException("Authorization denied for " + operation);
         }
     }
