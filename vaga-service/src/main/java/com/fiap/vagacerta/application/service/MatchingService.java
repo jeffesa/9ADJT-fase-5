@@ -17,9 +17,9 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
 public final class MatchingService {
     private static final int CANDIDATE_LIMIT = 100;
@@ -30,7 +30,6 @@ public final class MatchingService {
     private final AtomicOperation atomicOperation;
     private final EventPublisher eventPublisher;
     private final NotificationSender notificationSender;
-    private final ConcurrentMap<String, String> offerInterestIds = new ConcurrentHashMap<>();
 
     public MatchingService(Clock clock, SlotGateway slotGateway, InterestGateway interestGateway,
                            OfferGateway offerGateway, AtomicOperation atomicOperation,
@@ -46,18 +45,23 @@ public final class MatchingService {
 
     public SlotOffer offerNext(String slotId, Instant expiresAt) {
         return atomicOperation.execute(() -> {
+            SlotOffer pending = offerGateway.findPendingBySlot(slotId).orElse(null);
+            if (pending != null) {
+                return pending;
+            }
             LiberatedSlot slot = slotGateway.findById(slotId)
                     .orElseThrow(() -> new IllegalArgumentException("Slot not found: " + slotId));
             if (!slot.isAvailable()) {
                 throw new IllegalStateException("Slot is not available: " + slotId);
             }
-            if (offerGateway.findPendingBySlot(slotId).isPresent()) {
-                throw new IllegalStateException("A pending offer already exists for slot: " + slotId);
-            }
+            Set<String> offeredInterestIds = offerGateway.findBySlot(slotId).stream()
+                    .map(SlotOffer::interestId)
+                    .collect(Collectors.toSet());
             List<WaitingInterest> candidates = interestGateway
                     .findCandidates(slot.unit().unitId(), slot.service().serviceCode(), slot.windows(), CANDIDATE_LIMIT)
                     .stream()
                     .filter(WaitingInterest::isWaiting)
+                    .filter(candidate -> !offeredInterestIds.contains(candidate.interestId()))
                     .filter(candidate -> matches(slot, candidate))
                     .sorted(Comparator.comparing(WaitingInterest::createdAt)
                             .thenComparing(WaitingInterest::interestId))
@@ -71,13 +75,12 @@ public final class MatchingService {
             if (offerGateway.findById(offerId).isPresent()) {
                 throw new IllegalStateException("Offer already exists: " + offerId);
             }
-            SlotOffer offer = SlotOffer.create(offerId, slot, expiresAt, clock);
+            SlotOffer offer = SlotOffer.create(offerId, interest.interestId(), slot, expiresAt, clock);
             slot.offer(clock);
             interest.offer(clock);
             slotGateway.save(slot);
             interestGateway.save(interest);
             offerGateway.save(offer);
-            offerInterestIds.put(offerId, interest.interestId());
             publish(offer, "OFFER_CREATED");
             return offer;
         });
@@ -85,8 +88,7 @@ public final class MatchingService {
 
     public SlotOffer expire(String offerId) {
         return atomicOperation.execute(() -> {
-            SlotOffer offer = offerGateway.findById(offerId)
-                    .orElseThrow(() -> new IllegalArgumentException("Offer not found: " + offerId));
+            SlotOffer offer = findOffer(offerId);
             if (!offer.isPending()) {
                 return offer;
             }
@@ -101,6 +103,9 @@ public final class MatchingService {
     public SlotOffer accept(String offerId) {
         return atomicOperation.execute(() -> {
             SlotOffer offer = findOffer(offerId);
+            if (offer.isAccepted()) {
+                return offer;
+            }
             offer.accept(clock);
             LiberatedSlot slot = offer.slot();
             slot.recover(clock);
@@ -119,6 +124,9 @@ public final class MatchingService {
     public SlotOffer decline(String offerId) {
         return atomicOperation.execute(() -> {
             SlotOffer offer = findOffer(offerId);
+            if (offer.isDeclined()) {
+                return offer;
+            }
             offer.decline(clock);
             restoreAfterPendingOffer(offer);
             offerGateway.save(offer);
@@ -150,11 +158,7 @@ public final class MatchingService {
     }
 
     private WaitingInterest findInterest(SlotOffer offer) {
-        String interestId = offerInterestIds.get(offer.offerId());
-        if (interestId == null) {
-            return null;
-        }
-        return interestGateway.findById(interestId).orElse(null);
+        return interestGateway.findById(offer.interestId()).orElse(null);
     }
 
     private static boolean matches(LiberatedSlot slot, WaitingInterest interest) {

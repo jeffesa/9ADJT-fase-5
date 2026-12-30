@@ -60,8 +60,9 @@ class SlotOfferDomainTest {
     @Test
     void createOfferIsPending() {
         Instant expiresAt = NOW.plusSeconds(3600);
-        SlotOffer offer = SlotOffer.create("offer-1", createSlot(), expiresAt, clockAt(NOW));
+        SlotOffer offer = SlotOffer.create("offer-1", "interest-1", createSlot(), expiresAt, clockAt(NOW));
         assertTrue(offer.isPending());
+        assertEquals("interest-1", offer.interestId());
         assertEquals(OfferState.PENDING, offer.state());
     }
 

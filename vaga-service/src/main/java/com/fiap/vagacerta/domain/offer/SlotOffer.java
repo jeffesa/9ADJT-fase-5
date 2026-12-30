@@ -9,19 +9,21 @@ public final class SlotOffer {
 
     private final String offerId;
     private final String slotId;
+    private final String interestId;
     private final LiberatedSlot slot;
     private final Instant expiresAt;
     private OfferState state;
 
-    private SlotOffer(String offerId, String slotId, LiberatedSlot slot, Instant expiresAt, OfferState state) {
+    private SlotOffer(String offerId, String slotId, String interestId, LiberatedSlot slot, Instant expiresAt, OfferState state) {
         this.offerId = Objects.requireNonNull(offerId, "offerId cannot be null");
         this.slotId = Objects.requireNonNull(slotId, "slotId cannot be null");
+        this.interestId = Objects.requireNonNull(interestId, "interestId cannot be null");
         this.slot = Objects.requireNonNull(slot, "slot cannot be null");
         this.expiresAt = Objects.requireNonNull(expiresAt, "expiresAt cannot be null");
         this.state = Objects.requireNonNull(state, "state cannot be null");
     }
 
-    public static SlotOffer create(String offerId, LiberatedSlot slot, Instant expiresAt, Clock clock) {
+    public static SlotOffer create(String offerId, String interestId, LiberatedSlot slot, Instant expiresAt, Clock clock) {
         Objects.requireNonNull(clock, "clock cannot be null");
         Instant validNow = clock.instant();
         if (!validNow.isBefore(expiresAt)) {
@@ -30,7 +32,11 @@ public final class SlotOffer {
         if (slot.isRecovered()) {
             throw new IllegalStateException("Cannot create offer for recovered slot");
         }
-        return new SlotOffer(offerId, slot.slotId(), slot, expiresAt, OfferState.PENDING);
+        return new SlotOffer(offerId, slot.slotId(), interestId, slot, expiresAt, OfferState.PENDING);
+    }
+
+    public static SlotOffer create(String offerId, LiberatedSlot slot, Instant expiresAt, Clock clock) {
+        return create(offerId, "unknown-interest", slot, expiresAt, clock);
     }
 
     public void accept(Clock clock) {
@@ -82,6 +88,10 @@ public final class SlotOffer {
 
     public String slotId() {
         return slotId;
+    }
+
+    public String interestId() {
+        return interestId;
     }
 
     public LiberatedSlot slot() {
