@@ -284,7 +284,8 @@ public final class MatchingService {
 
     private void publish(SlotOffer offer, String eventType) {
         String payload = "{\"offerId\":\"" + offer.offerId() + "\",\"slotId\":\"" + offer.slotId() + "\"}";
-        eventPublisher.publish(offer.offerId(), eventType, payload);
-        notificationSender.send(offer.offerId(), payload);
+        String effectId = offer.offerId() + ":" + eventType;
+        eventPublisher.publish(effectId, eventType, payload);
+        notificationSender.send(effectId, payload);
     }
 }
